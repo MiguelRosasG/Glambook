@@ -1,0 +1,65 @@
+import { SelectMenu, type SelectMenuOption } from '@/components/ui';
+import { useWorkingHours } from '@/hooks/useWorkingHours';
+import { useAppointmentsStore } from '@/store/useAppointmentsStore';
+import { useBlocksStore } from '@/store/useBlocksStore';
+import { timeToMinutes } from '@/utils/dateUtils';
+
+interface TimeSlotSelectProps {
+  date: string;
+  value: string;
+  duration: number;
+  onChange: (time: string) => void;
+  /** Id de la cita que se está editando, para no marcarla como conflicto contra sí misma. */
+  excludeAppointmentId?: string;
+}
+
+/**
+ * Selector de hora que deshabilita automáticamente los horarios que
+ * causarían solapamiento con otra cita ya existente ese día.
+ */
+export function TimeSlotSelect({ date, value, duration, onChange, excludeAppointmentId }: TimeSlotSelectProps) {
+  const { getAvailableTimeSlots, isDateAllowed } = useWorkingHours();
+  const appointments = useAppointmentsStore((s) => s.appointments);
+  const blocks = useBlocksStore((s) => s.blocks);
+  const dayAppointments = appointments.filter((a) => a.date === date);
+
+  if (!isDateAllowed(date)) {
+    return <SelectMenu variant="sheet" label="Hora" value="" onChange={() => {}} options={[]} placeholder="Día cerrado" disabled />;
+  }
+
+  const slots = getAvailableTimeSlots(date);
+  const activeOthers = dayAppointments.filter(
+    (a) => a.id !== excludeAppointmentId && a.status !== 'cancelled' && a.status !== 'noshow',
+  );
+  const dayBlocks = blocks.filter((b) => b.date === date);
+
+  // Una franja queda bloqueada si solapa con otra cita activa o con un bloqueo.
+  const busyRanges: { start: number; end: number }[] = [
+    ...activeOthers.map((a) => ({ start: timeToMinutes(a.time), end: timeToMinutes(a.time) + (a.duration || 60) })),
+    ...dayBlocks.map((b) => ({ start: timeToMinutes(b.start), end: timeToMinutes(b.end) })),
+  ];
+
+  function isBlocked(slot: string): boolean {
+    const slotStart = timeToMinutes(slot);
+    const slotEnd = slotStart + duration;
+    return busyRanges.some((r) => slotStart < r.end && slotEnd > r.start);
+  }
+
+  const options: SelectMenuOption[] = slots.map((slot) => ({
+    value: slot,
+    label: slot,
+    disabled: isBlocked(slot),
+  }));
+
+  return (
+    <SelectMenu
+      variant="sheet"
+      optionAlign="center"
+      label="Hora"
+      value={value}
+      onChange={onChange}
+      options={options}
+      placeholder="— Selecciona hora —"
+    />
+  );
+}

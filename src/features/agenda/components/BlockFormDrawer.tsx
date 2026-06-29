@@ -1,0 +1,207 @@
+import { useState, useEffect, useMemo } from 'react';
+import { IconTrash } from '@tabler/icons-react';
+import { Drawer, Button, Input, SelectMenu, confirmAction, type SelectMenuOption } from '@/components/ui';
+import { useBlocksStore } from '@/store/useBlocksStore';
+import { useAppointmentsStore } from '@/store/useAppointmentsStore';
+import { useWorkingHours } from '@/hooks/useWorkingHours';
+import { timeToMinutes } from '@/utils/dateUtils';
+import { toast } from '@/store/useToastStore';
+import type { TimeBlock } from '@/types';
+
+interface BlockFormDrawerProps {
+  open: boolean;
+  onClose: () => void;
+  date: string;
+  editingBlock?: TimeBlock | null;
+  /** Hora inicial sugerida al crear (p. ej. el inicio del hueco tocado). */
+  initialStart?: string;
+}
+
+const QUICK_REASONS = ['Comida', 'Descanso', 'Médico', 'Recados', 'Personal'];
+
+/**
+ * Drawer para crear, editar o quitar un bloqueo de tiempo (franja ocupada que
+ * no es una cita). Las horas se eligen entre los slots del horario laboral del
+ * día; el motivo tiene atajos rápidos y texto libre.
+ */
+export function BlockFormDrawer({ open, onClose, date, editingBlock, initialStart }: BlockFormDrawerProps) {
+  const addBlock = useBlocksStore((s) => s.addBlock);
+  const updateBlock = useBlocksStore((s) => s.updateBlock);
+  const removeBlock = useBlocksStore((s) => s.removeBlock);
+  const { getAvailableTimeSlots } = useWorkingHours();
+  const appointments = useAppointmentsStore((s) => s.appointments);
+  const blocks = useBlocksStore((s) => s.blocks);
+  const slots = getAvailableTimeSlots(date);
+
+  const [start, setStart] = useState('');
+  const [end, setEnd] = useState('');
+  const [reason, setReason] = useState('');
+
+  // Franjas ya ocupadas ese día (citas activas + otros bloqueos). Sirven para no
+  // dejar crear ni preseleccionar un bloqueo que pise una cita.
+  const busyRanges = useMemo(() => {
+    const appts = appointments
+      .filter((a) => a.date === date && a.status !== 'cancelled' && a.status !== 'noshow')
+      .map((a) => ({ start: timeToMinutes(a.time), end: timeToMinutes(a.time) + (a.duration || 60) }));
+    const blks = blocks
+      .filter((b) => b.date === date && b.id !== editingBlock?.id)
+      .map((b) => ({ start: timeToMinutes(b.start), end: timeToMinutes(b.end) }));
+    return [...appts, ...blks];
+  }, [appointments, blocks, date, editingBlock]);
+
+  const isFree = (min: number) => !busyRanges.some((r) => min >= r.start && min < r.end);
+  const overlapsBusy = (s: number, e: number) => busyRanges.some((r) => s < r.end && e > r.start);
+  // Primer inicio ocupado a partir de `min`: tope hasta donde puede llegar el fin.
+  const nextBusyStartAfter = (min: number) =>
+    busyRanges.filter((r) => r.start > min).reduce((acc, r) => Math.min(acc, r.start), Infinity);
+
+  // Devuelve el mejor fin por defecto para un inicio dado: hasta 1h después,
+  // pero nunca pasada la siguiente cita/bloqueo.
+  function defaultEndFor(startMin: number): string {
+    const cap = nextBusyStartAfter(startMin);
+    const target = Math.min(startMin + 60, cap);
+    const choices = slots.filter((sl) => {
+      const m = timeToMinutes(sl);
+      return m > startMin && m <= cap;
+    });
+    return [...choices].reverse().find((sl) => timeToMinutes(sl) <= target) ?? choices[0] ?? '';
+  }
+
+  useEffect(() => {
+    if (!open) return;
+    if (editingBlock) {
+      setStart(editingBlock.start);
+      setEnd(editingBlock.end);
+      setReason(editingBlock.reason);
+      return;
+    }
+    const freeStarts = slots.slice(0, -1).filter((sl) => isFree(timeToMinutes(sl)));
+    const candidate = initialStart && freeStarts.includes(initialStart) ? initialStart : freeStarts[0] ?? '';
+    setStart(candidate);
+    setEnd(candidate ? defaultEndFor(timeToMinutes(candidate)) : '');
+    setReason('');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, editingBlock, initialStart]);
+
+  const startMin = start ? timeToMinutes(start) : 0;
+  const cap = nextBusyStartAfter(startMin);
+  // El inicio solo puede ser un slot libre (excluido el último, que no deja sitio).
+  const startOptions: SelectMenuOption[] = slots
+    .slice(0, -1)
+    .filter((s) => isFree(timeToMinutes(s)))
+    .map((s) => ({ value: s, label: s }));
+  // El fin no puede pasar de la siguiente cita/bloqueo.
+  const endOptions: SelectMenuOption[] = slots
+    .filter((s) => {
+      const m = timeToMinutes(s);
+      return m > startMin && m <= cap;
+    })
+    .map((s) => ({ value: s, label: s }));
+
+  function handleStartChange(v: string) {
+    setStart(v);
+    const vMin = timeToMinutes(v);
+    // Reajusta el fin si queda fuera del rango válido tras cambiar el inicio.
+    if (!end || timeToMinutes(end) <= vMin || timeToMinutes(end) > nextBusyStartAfter(vMin)) {
+      setEnd(defaultEndFor(vMin));
+    }
+  }
+
+  function handleSave() {
+    if (!start || !end) {
+      toast('Indica la hora de inicio y de fin', 'error');
+      return;
+    }
+    if (timeToMinutes(end) <= timeToMinutes(start)) {
+      toast('La hora de fin debe ser posterior al inicio', 'error');
+      return;
+    }
+    if (overlapsBusy(timeToMinutes(start), timeToMinutes(end))) {
+      toast('Ese rango se solapa con una cita o bloqueo', 'error');
+      return;
+    }
+    const data = { date, start, end, reason: reason.trim() };
+    if (editingBlock) {
+      updateBlock({ id: editingBlock.id, ...data });
+      toast('Bloqueo actualizado', 'success');
+    } else {
+      addBlock(data);
+      toast('Hueco bloqueado 🔒', 'success');
+    }
+    onClose();
+  }
+
+  function handleDelete() {
+    if (!editingBlock) return;
+    confirmAction({
+      title: '¿Quitar este bloqueo?',
+      message: 'La franja volverá a quedar libre.',
+      confirmLabel: 'Quitar',
+      confirmStyle: 'danger',
+      onConfirm: () => {
+        removeBlock(editingBlock.id);
+        toast('Bloqueo eliminado', 'success');
+        onClose();
+      },
+    });
+  }
+
+  return (
+    <Drawer
+      open={open}
+      onClose={onClose}
+      title={editingBlock ? 'Editar bloqueo' : 'Bloquear hueco'}
+      footer={
+        <div className="flex w-full gap-2.5">
+          {editingBlock && (
+            <Button variant="danger" onClick={handleDelete} title="Quitar bloqueo">
+              <IconTrash size={16} />
+            </Button>
+          )}
+          <Button variant="primary" block onClick={handleSave}>
+            {editingBlock ? 'Guardar' : 'Bloquear'}
+          </Button>
+        </div>
+      }
+    >
+      <div className="mb-3.5 grid grid-cols-2 gap-3 [&>div]:mb-0">
+        <SelectMenu
+          variant="sheet"
+          optionAlign="center"
+          label="Desde"
+          value={start}
+          onChange={handleStartChange}
+          options={startOptions}
+          placeholder="—"
+        />
+        <SelectMenu
+          variant="sheet"
+          optionAlign="center"
+          label="Hasta"
+          value={end}
+          onChange={setEnd}
+          options={endOptions}
+          placeholder="—"
+        />
+      </div>
+
+      <label className="mb-1.5 block text-[12px] font-bold uppercase tracking-wide text-text-2">Motivo</label>
+      <div className="mb-2.5 flex flex-wrap gap-2">
+        {QUICK_REASONS.map((r) => (
+          <button
+            key={r}
+            type="button"
+            onClick={() => setReason(r)}
+            className={[
+              'rounded-glam border-[1.5px] px-3 py-1.5 text-[13px] font-bold transition-colors',
+              reason === r ? 'border-rose bg-rose-dim text-rose' : 'border-border-2 bg-bg-3 text-text-2',
+            ].join(' ')}
+          >
+            {r}
+          </button>
+        ))}
+      </div>
+      <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Motivo del bloqueo (opcional)" />
+    </Drawer>
+  );
+}

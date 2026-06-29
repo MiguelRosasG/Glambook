@@ -1,0 +1,60 @@
+import { useStatsData } from '../hooks/useStatsData';
+import { TopList, CancellationStats, MonthComparisonCard, OccupancyCard, RevenueChart } from '../components';
+import { useConfigStore } from '@/store/useConfigStore';
+import { formatCurrency } from '@/utils/formatters';
+
+/** Vista de Estadísticas: ingresos de 6 meses, top servicios, top clientes y cancelaciones. */
+export default function StatsView() {
+  const {
+    months,
+    monthComparison,
+    topServices,
+    topClients,
+    cancelledCount,
+    noshowCount,
+    occupancyPct,
+    occupancyBookedMinutes,
+    occupancyAvailableMinutes,
+  } = useStatsData();
+  const currency = useConfigStore((s) => s.config.currency);
+
+  return (
+    <div className="flex flex-col gap-4 px-5 pb-6 pt-4">
+      <MonthComparisonCard comparison={monthComparison} />
+
+      <OccupancyCard
+        pct={occupancyPct}
+        bookedMinutes={occupancyBookedMinutes}
+        availableMinutes={occupancyAvailableMinutes}
+      />
+
+      <RevenueChart months={months} />
+
+      <CancellationStats cancelledCount={cancelledCount} noshowCount={noshowCount} />
+
+      <TopList
+        title="Top servicios"
+        emptyText="Aún no hay citas completadas"
+        items={topServices.map((s) => ({
+          id: s.serviceId,
+          name: s.name,
+          color: s.color,
+          valueLabel: `${s.count} citas`,
+          rawValue: s.count,
+        }))}
+      />
+
+      <TopList
+        title="Top clientes"
+        emptyText="Aún no hay citas completadas"
+        items={topClients.map((c) => ({
+          id: c.clientId,
+          name: c.name,
+          color: c.color,
+          valueLabel: formatCurrency(c.revenue, currency),
+          rawValue: c.revenue,
+        }))}
+      />
+    </div>
+  );
+}

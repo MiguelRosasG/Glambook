@@ -1,0 +1,41 @@
+import { create } from 'zustand';
+import { STORAGE_KEYS } from '@/config/storageKeys';
+import type { ThemeMode } from '@/types';
+import { todayStr } from '@/utils/dateUtils';
+
+interface UIState {
+  theme: ThemeMode;
+  setTheme: (theme: ThemeMode) => void;
+  /** Fecha actualmente seleccionada en la Agenda (YYYY-MM-DD). */
+  selectedDate: string;
+  setSelectedDate: (date: string) => void;
+}
+
+function loadStoredTheme(): ThemeMode {
+  try {
+    return (localStorage.getItem(STORAGE_KEYS.THEME) as ThemeMode) || 'light';
+  } catch {
+    return 'light';
+  }
+}
+
+/**
+ * Estado de UI que no es "datos de negocio" pero necesita ser global:
+ * tema visual y fecha seleccionada en la agenda. El tema persiste aparte
+ * en su propia clave de localStorage (igual que en la PWA original)
+ * porque debe aplicarse antes de que cargue el resto de la app.
+ */
+export const useUIStore = create<UIState>((set) => ({
+  theme: loadStoredTheme(),
+  setTheme: (theme) => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.THEME, theme);
+    } catch {
+      /* noop */
+    }
+    set({ theme });
+  },
+
+  selectedDate: todayStr(),
+  setSelectedDate: (date) => set({ selectedDate: date }),
+}));

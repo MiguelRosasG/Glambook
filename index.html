@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="/icon-192.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#c9687a" />
+    <title>GlamBook</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <!--
+      Pantalla de carga en HTML puro: se pinta de inmediato (sin esperar a que
+      cargue el bundle de React) y la oculta App.tsx una vez los datos locales
+      están listos. Evita el "flash" en blanco al arrancar la app.
+    -->
+    <style>
+      #app-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 28px;
+        background: #faf9f7;
+        transition: opacity 0.35s ease;
+      }
+      #app-splash.hide {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #app-splash .splash-logo {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 96px;
+        height: 96px;
+        border-radius: 50%;
+        background: #c9687a;
+        color: #fff;
+        font-family: 'Nunito', system-ui, sans-serif;
+        font-weight: 800;
+        font-size: 52px;
+        line-height: 1;
+        box-shadow: 0 8px 32px rgba(201, 104, 122, 0.32);
+      }
+      #app-splash .splash-spinner {
+        width: 26px;
+        height: 26px;
+        border: 3px solid rgba(201, 104, 122, 0.22);
+        border-top-color: #c9687a;
+        border-radius: 50%;
+        animation: splash-spin 0.7s linear infinite;
+      }
+      @keyframes splash-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (prefers-color-scheme: dark) {
+        #app-splash {
+          background: #0e0e0f;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app-splash">
+      <div class="splash-logo">N</div>
+      <div class="splash-spinner"></div>
+    </div>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

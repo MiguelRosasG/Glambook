@@ -1,0 +1,147 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens de GlamBook, migrados 1:1 desde la PWA original
+ * (ver glambook-final/index.html, bloque :root). Se exponen como
+ * tema de Tailwind v4 (@theme), así pueden usarse con clases
+ * utilitarias normales: bg-rose, text-text-2, rounded-glam, etc.
+ */
+
+@theme {
+  --color-bg: #faf9f7;
+  --color-bg-2: #ffffff;
+  --color-bg-3: #f3f1ee;
+  --color-bg-4: #eae7e2;
+
+  --color-border: rgba(0, 0, 0, 0.08);
+  --color-border-2: rgba(0, 0, 0, 0.14);
+
+  --color-text: #1a1814;
+  --color-text-2: #6b6560;
+  --color-text-3: #a09890;
+
+  --color-rose: #c9687a;
+  --color-rose-dim: #fdf0f2;
+  --color-rose-mid: #f0c4cb;
+
+  --color-gold: #b8975a;
+  --color-gold-dim: #fdf6ec;
+
+  --color-green: #5a9478;
+  --color-green-dim: #eef6f1;
+
+  --color-blue: #5a7eb8;
+  --color-blue-dim: #eef2fb;
+
+  --color-amber: #c4853a;
+  --color-amber-dim: #fef4e8;
+
+  --color-red: #c9485a;
+  --color-red-dim: #fdeef0;
+
+  --color-purple: #7c6bb0;
+  --color-purple-dim: #f3f0fb;
+
+  --radius-glam: 12px;
+  --radius-glam-lg: 18px;
+  --radius-glam-xl: 24px;
+
+  --shadow-glam: 0 2px 16px rgba(0, 0, 0, 0.07);
+  --shadow-glam-lg: 0 8px 32px rgba(0, 0, 0, 0.12);
+
+  --font-sans: 'Nunito', system-ui, sans-serif;
+  --font-display: 'Playfair Display', serif;
+}
+
+/* Modo oscuro: misma técnica que la PWA original, una clase en <html> */
+.dark {
+  --color-bg: #0e0e0f;
+  --color-bg-2: #161618;
+  --color-bg-3: #1e1e21;
+  --color-bg-4: #28282d;
+
+  --color-border: rgba(255, 255, 255, 0.07);
+  --color-border-2: rgba(255, 255, 255, 0.13);
+
+  --color-text: #ececec;
+  --color-text-2: #8e8e99;
+  --color-text-3: #52525c;
+
+  --color-rose-dim: #2a1120;
+  --color-rose-mid: #4a1e30;
+  --color-gold-dim: #1f1709;
+  --color-green-dim: #0c1f17;
+  --color-blue-dim: #111c2e;
+  --color-amber-dim: #221508;
+  --color-red-dim: #260d13;
+  --color-purple-dim: #1a1528;
+
+  --shadow-glam: 0 2px 20px rgba(0, 0, 0, 0.45);
+  --shadow-glam-lg: 0 8px 40px rgba(0, 0, 0, 0.65);
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+  height: 100dvh;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background: var(--color-bg);
+  color: var(--color-text);
+  height: 100dvh;
+  overscroll-behavior: none;
+  transition: background 0.2s, color 0.2s;
+}
+
+#root {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+}
+
+/* Evita el retraso tactil de 300ms en WebView (Capacitor) - ver migracion.md punto 2.D */
+* {
+  touch-action: manipulation;
+}
+
+::-webkit-scrollbar {
+  width: 3px;
+  height: 3px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-border-2);
+  border-radius: 99px;
+}
+
+@keyframes glamFadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.anim-page {
+  animation: glamFadeIn 0.15s ease-out;
+}
+
+@keyframes glamToastIn {
+  from { opacity: 0; transform: translateY(-8px) scale(0.96); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.anim-toast {
+  animation: glamToastIn 0.2s ease-out;
+}
+
+@keyframes glamPopIn {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.anim-pop {
+  animation: glamPopIn 0.13s ease-out;
+}

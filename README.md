@@ -17,6 +17,7 @@ generar un APK real instalable en Google Play.
 
 ---
 
+
 ## 1. Stack técnico
 
 | Capa | Tecnología |

@@ -27,6 +27,7 @@ export default function LoginView() {
   const signInWithEmail = useAuthStore((s) => s.signInWithEmail);
   const signUpWithEmail = useAuthStore((s) => s.signUpWithEmail);
   const signInWithGoogle = useAuthStore((s) => s.signInWithGoogle);
+  const resetPassword = useAuthStore((s) => s.resetPassword);
 
   const [mode, setMode] = useState<Mode>('signin');
   const [email, setEmail] = useState('');
@@ -106,6 +107,30 @@ export default function LoginView() {
     setError('');
   }
 
+  async function handleForgotPassword() {
+    if (busy) return;
+    const cleanEmail = email.trim();
+    if (!cleanEmail) {
+      setError('Escribe tu email arriba y vuelve a pulsar aquí.');
+      return;
+    }
+    setError('');
+    setLoading(true);
+    try {
+      const { error: err } = await resetPassword(cleanEmail);
+      if (err) {
+        setError(friendlyError(err));
+        return;
+      }
+      // Mensaje neutro a propósito: no revela si el email existe o no.
+      toast('Si existe una cuenta con ese email, te hemos enviado un enlace para cambiar la contraseña.', 'success');
+    } catch {
+      setError('No se pudo conectar. Revisa tu conexión e inténtalo de nuevo.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
     <div className="flex min-h-screen flex-col justify-center bg-bg px-7 py-12">
       <div className="mx-auto w-full max-w-[340px]">
@@ -164,6 +189,17 @@ export default function LoginView() {
           <Button type="submit" variant="primary" block disabled={busy} className="mt-1">
             {loading ? 'Un momento…' : isSignin ? 'Entrar' : 'Crear cuenta'}
           </Button>
+
+          {isSignin && (
+            <button
+              type="button"
+              onClick={handleForgotPassword}
+              disabled={busy}
+              className="mt-3 w-full text-center text-[12.5px] text-text-3 transition-colors hover:text-text disabled:opacity-50"
+            >
+              ¿Has olvidado tu contraseña?
+            </button>
+          )}
         </form>
 
         <div className="my-5 flex items-center gap-3">

@@ -6,7 +6,7 @@
 
 import Stripe from 'npm:stripe';
 import { createClient } from 'npm:@supabase/supabase-js';
-import { cors, json } from '../_shared/cors.ts';
+import { cors, json, safeReturnUrl } from '../_shared/cors.ts';
 
 const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') ?? '');
 
@@ -24,10 +24,11 @@ Deno.serve(async (req) => {
     if (userErr || !user) return json({ error: 'No autenticado' }, 401);
 
     const { returnTo, native } = await req.json().catch(() => ({ returnTo: '', native: false }));
-    // Stripe exige https también en el portal: en nativo, página puente -> deep link.
+    // Stripe exige https también en el portal: en nativo, página puente -> deep
+    // link; en web, returnTo validado contra el Origin (evita open redirect).
     const returnUrl = native
       ? `${Deno.env.get('SUPABASE_URL') ?? ''}/functions/v1/billing-return`
-      : (returnTo as string) || (req.headers.get('origin') ?? '');
+      : safeReturnUrl(returnTo, req.headers.get('origin'));
 
     const { data: sub } = await admin
       .from('subscriptions')

@@ -8,6 +8,7 @@ import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { EnvBadge } from '@/components/EnvBadge';
 import { ToastStack, ConfirmSheet } from '@/components/ui';
 import LoginView from '@/features/auth/views/LoginView';
+import ResetPasswordView from '@/features/auth/views/ResetPasswordView';
 import PaywallView from '@/features/billing/views/PaywallView';
 import { WelcomeTrialModal } from '@/features/billing/components/WelcomeTrialModal';
 import { useSyncQueue, useNotificationScheduler } from '@/hooks';
@@ -130,6 +131,7 @@ function BillingGate({ userId, children }: { userId: string | null; children: Re
 function App() {
   const status = useAuthStore((s) => s.status);
   const userId = useAuthStore((s) => s.user?.id ?? null);
+  const passwordRecovery = useAuthStore((s) => s.passwordRecovery);
   const theme = useUIStore((s) => s.theme);
 
   // Escucha de sesión: una sola vez. init() devuelve su propia limpieza.
@@ -145,14 +147,17 @@ function App() {
 
   // Sin sesión: ocultar el splash para que se vea el login. (Con sesión lo
   // oculta AuthenticatedApp tras cargar los datos, para no parpadear vacío.)
+  // La pantalla de contraseña nueva también necesita quitar el splash.
   useEffect(() => {
-    if (status === 'unauthenticated') hideAppSplash();
-  }, [status]);
+    if (status === 'unauthenticated' || passwordRecovery) hideAppSplash();
+  }, [status, passwordRecovery]);
 
   return (
     <ErrorBoundary>
       <BrowserRouter>
-        {status === 'authenticated' ? (
+        {passwordRecovery ? (
+          <ResetPasswordView />
+        ) : status === 'authenticated' ? (
           featureFlags.billingEnabled ? (
             <BillingGate userId={userId}>
               <AuthenticatedApp key={userId ?? 'mono'} />

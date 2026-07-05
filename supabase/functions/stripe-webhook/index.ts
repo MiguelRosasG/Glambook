@@ -29,19 +29,33 @@ function mapStatus(s: string): string {
   return 'canceled'; // canceled, incomplete, incomplete_expired, paused
 }
 
-/** Vuelca el estado de una suscripción de Stripe a nuestra tabla (por customer). */
+/**
+ * Vuelca el estado de una suscripción de Stripe a nuestra tabla (por customer).
+ *
+ * IMPORTANTE: los eventos de Stripe pueden llegar FUERA DE ORDEN (p. ej. un
+ * `updated` viejo después de uno nuevo). Por eso no se confía en el snapshot
+ * que trae el evento: se re-consulta a Stripe el estado ACTUAL de la
+ * suscripción y se escribe ese. Así el último write siempre es el estado real.
+ */
 async function syncFromSubscription(sub: Stripe.Subscription): Promise<void> {
-  const customerId = typeof sub.customer === 'string' ? sub.customer : sub.customer.id;
-  const periodEnd = sub.current_period_end
-    ? new Date(sub.current_period_end * 1000).toISOString()
+  let fresh = sub;
+  try {
+    fresh = await stripe.subscriptions.retrieve(sub.id);
+  } catch (e) {
+    // Si ya no existe en Stripe (borrada), el snapshot del evento es lo que hay.
+    console.warn('[stripe-webhook] no se pudo re-consultar, se usa el snapshot del evento:', e);
+  }
+  const customerId = typeof fresh.customer === 'string' ? fresh.customer : fresh.customer.id;
+  const periodEnd = fresh.current_period_end
+    ? new Date(fresh.current_period_end * 1000).toISOString()
     : null;
   const { error } = await admin
     .from('subscriptions')
     .update({
-      status: mapStatus(sub.status),
-      plan: sub.items.data[0]?.price?.id ?? null,
+      status: mapStatus(fresh.status),
+      plan: fresh.items.data[0]?.price?.id ?? null,
       current_period_end: periodEnd,
-      stripe_subscription_id: sub.id,
+      stripe_subscription_id: fresh.id,
       updated_at: new Date().toISOString(),
     })
     .eq('stripe_customer_id', customerId);
@@ -74,11 +88,16 @@ Deno.serve(async (req) => {
         const userId = session.client_reference_id;
         const customerId = typeof session.customer === 'string' ? session.customer : null;
         // Asegura el vínculo user -> customer (por si el Customer es nuevo).
+        // upsert (no update): si la fila no existiera (trigger de alta fallido),
+        // un update sería un no-op y el usuario pagaría sin quedar activo.
         if (userId && customerId) {
-          await admin
+          const { error: linkErr } = await admin
             .from('subscriptions')
-            .update({ stripe_customer_id: customerId, updated_at: new Date().toISOString() })
-            .eq('user_id', userId);
+            .upsert(
+              { user_id: userId, stripe_customer_id: customerId, updated_at: new Date().toISOString() },
+              { onConflict: 'user_id' },
+            );
+          if (linkErr) console.error('[stripe-webhook] error vinculando customer:', linkErr.message);
         }
         if (session.subscription) {
           const subId =

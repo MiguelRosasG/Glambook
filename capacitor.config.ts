@@ -16,8 +16,10 @@ const config: CapacitorConfig = {
     androidScheme: 'https',
   },
   android: {
-    // Permite trazas más detalladas en `adb logcat` durante desarrollo.
-    webContentsDebuggingEnabled: true,
+    // NUNCA true en un APK distribuido: permitiría inspeccionar el WebView
+    // (sesión, datos) desde chrome://inspect con acceso físico al móvil.
+    // Para depurar en local: CAP_WEB_DEBUG=true npx cap sync android.
+    webContentsDebuggingEnabled: process.env.CAP_WEB_DEBUG === 'true',
   },
 };
 

@@ -1,6 +1,6 @@
 import { dataKeys } from '@/config/storageKeys';
 import type { SyncOperation } from '@/types';
-import { sbUpsert, sbDelete } from './supabaseRest';
+import { sbUpsert, sbDelete, isPermanentDbError } from './supabaseRest';
 
 /**
  * Cola de sincronización offline.
@@ -118,6 +118,13 @@ export async function flushQueue(): Promise<{ flushed: number; remaining: number
         await sbDelete(op.table, op.id);
       }
     } catch (e) {
+      // Rechazo permanente del motor (CHECK/FK/RLS): reintentarlo es inútil y
+      // dejaría la cola atascada en rojo para siempre. Se descarta; el estado
+      // bueno sigue en la nube y vuelve en el próximo sync completo.
+      if (isPermanentDbError(e)) {
+        console.warn('[syncQueueService] Operación rechazada por el servidor (permanente), descartada:', op, e);
+        continue;
+      }
       console.warn('[syncQueueService] Operación fallida, se mantiene en cola:', op, e);
       failed.push(op);
     }

@@ -2,6 +2,78 @@
 
 Léeme primero al retomar en otro chat: resume dónde estamos y qué falta.
 
+## Endurecimiento pre-lanzamiento (05-07-2026): CÓDIGO HECHO + DESPLEGADO EN PROD
+
+**Actualización 06-07-2026 — prod endurecido y probado.** Estado de los pasos
+manuales (la lista numerada de más abajo queda como referencia histórica):
+- ✅ **Esquema de prod**: en vez de la migración 004 se recreó prod desde
+  `docs/schema.sql` (prod estaba vacío y le faltaba la tabla `subscriptions`, que
+  002_billing nunca se ejecutó allí). schema.sql ya incluye TODO el endurecimiento
+  (CHECKs, unique por usuario, FK compuesta) + subscriptions + trigger de trial.
+  Por eso en prod NO se ejecuta 004. En int sí se ejecutó 004 (int ya tenía datos).
+- ✅ **Edge Functions** desplegadas en int (`vkvokhuhlsproufdrmow`) y prod
+  (`gghampoyghxibqculuat`): create-checkout, billing-portal, delete-account,
+  stripe-webhook (--no-verify-jwt). Secrets de Stripe NO puestos aún (billing off).
+- ✅ **Redirect URL** `com.glambook.app://reset-callback` añadida en int y prod.
+- ✅ **Auth prod**: Confirm email ON (verificado: registro manual pide confirmar,
+  Google auto-confirma), longitud mínima 8, función `rls_auto_enable` con EXECUTE
+  revocado (Advisor). **Leaked password protection: NO se puede en plan Free**
+  (requiere Pro) → queda pendiente para cuando se pase a Pro; el Advisor lo seguirá
+  marcando hasta entonces (no es bloqueante).
+- ✅ **Probado en local (npm run prod)**: registro+confirmación, recuperar
+  contraseña y eliminar cuenta funcionan.
+- ⏳ **Pendiente**: firmar el APK en Android Studio (el `npm run build` +
+  `npx cap sync android` ya está hecho, el proyecto Android tiene el código nuevo;
+  solo falta Generate Signed Bundle/APK con la keystore).
+- 📝 **Legales redactados** (borrador) en `docs/legal/POLITICA_DE_PRIVACIDAD.md` y
+  `TERMINOS_DE_SERVICIO.md`: adaptados a Glambook (Supabase UE, Stripe, Google,
+  borrado de cuenta). Falta rellenar los `[corchetes]` (nombre/NIF/dirección/email/
+  ciudad) y publicarlos en una URL pública — solo necesario al publicar en Google
+  Play o cuando entren usuarios reales. Se dejó para más adelante a propósito.
+
+Auditoría de seguridad completa + mejoras aplicadas en código. Lo que cambió:
+
+- **Recuperar contraseña**: enlace "¿Has olvidado tu contraseña?" en el login,
+  pantalla nueva `ResetPasswordView` y deep link `com.glambook.app://reset-callback`
+  (intent-filter añadido al AndroidManifest; recordar si se regenera /android).
+- **Eliminar cuenta** (obligatorio para Google Play y RGPD): fila en Ajustes →
+  Cuenta con doble confirmación + Edge Function nueva `delete-account` (cancela
+  la suscripción de Stripe si existe y borra auth.users; el cascade arrastra todo).
+- **`docs/migrations/004_hardening.sql`** (PENDIENTE DE EJECUTAR en int y prod):
+  CHECKs de formato/rango/tamaño en todas las tablas (última línea de defensa
+  contra datos malformados o abuso de almacenamiento vía API REST), unique
+  (user_id, id) y FK compuesta de citas → clientas (mismo dueño). `schema.sql`
+  actualizado igual para BBDD nuevas. El BLOQUE 4 (RLS de escritura condicionada
+  a suscripción) va comentado: aplicar SOLO al encender VITE_BILLING en prod.
+- **Edge Functions Stripe endurecidas**: webhook re-consulta a Stripe el estado
+  actual (eventos fuera de orden ya no pisan estado nuevo), vínculo user→customer
+  por `upsert` (si el trigger de alta hubiera fallado, un update era no-op y el
+  usuario pagaba sin activarse), y `returnTo` validado contra el Origin (evita
+  open redirect). REDESPLEGAR las 3 funciones + desplegar `delete-account`.
+- **Release seguro**: `webContentsDebuggingEnabled` ya NO va a true en el APK
+  (solo con `CAP_WEB_DEBUG=true` al hacer cap sync); `android:allowBackup=false`;
+  `VITE_DEV_TOOLS=false` fijado en `.env.production` (antes, el `true` de
+  `.env.local` se colaba en el build de prod).
+- **Cola offline**: los rechazos permanentes del motor (CHECK/FK/RLS) se
+  descartan en vez de reintentarse para siempre (badge en rojo perpetuo).
+- **Restaurar copia**: validación registro a registro (descarta malformados y
+  citas huérfanas, avisa de cuántos) en vez de tragarse cualquier JSON.
+- **Fuentes autohospedadas** (@fontsource): fuera Google Fonts, tipografía
+  disponible offline. Splash arreglado ("G", ya no la "N" heredada).
+- Paywall: línea de "tus datos siguen a salvo" para quitar miedo a suscribirse.
+
+Pasos manuales pendientes de este endurecimiento (además de los de abajo):
+1. Ejecutar `004_hardening.sql` en int → probar app → ejecutar en prod
+   (BLOQUE 1 de detección primero; el 4 se queda para el lanzamiento del cobro).
+2. `supabase functions deploy create-checkout billing-portal delete-account` y
+   `supabase functions deploy stripe-webhook --no-verify-jwt` (en int y prod).
+3. Supabase prod → Authentication → URL Configuration → Redirect URLs: añadir
+   `com.glambook.app://reset-callback` (y verificar `login-callback`).
+4. Panel Supabase prod: Confirm email ON, Leaked password protection ON,
+   longitud mínima de contraseña 8, revisar Advisors → Security.
+5. Política de privacidad + términos (RGPD; los exige también Google Play).
+6. Regenerar APK: `npm run build` + `npx cap sync android` (SIN CAP_WEB_DEBUG).
+
 ## Estado: CUTOVER HECHO. Prod ya en multi-negocio con login
 
 Cutover a producción realizado (25-06-2026) por el camino simplificado (prod no

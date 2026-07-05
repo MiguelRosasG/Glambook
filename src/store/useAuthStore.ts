@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/config/supabaseClient';
 import { featureFlags } from '@/config/featureFlags';
-import { setUserScope } from '@/config/storageKeys';
+import { setUserScope, dataKeys } from '@/config/storageKeys';
 import { Capacitor } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
@@ -20,6 +20,11 @@ interface AuthState {
   status: AuthStatus;
   session: Session | null;
   user: User | null;
+  /**
+   * True cuando el usuario ha entrado por un enlace de "recuperar contraseña":
+   * la app debe mostrar la pantalla de fijar contraseña nueva antes que nada.
+   */
+  passwordRecovery: boolean;
   /** Arranca la escucha de sesión. Devuelve la función para desuscribirse. */
   init: () => () => void;
   signInWithEmail: (email: string, password: string) => Promise<{ error: string | null }>;
@@ -28,7 +33,17 @@ interface AuthState {
     password: string,
   ) => Promise<{ error: string | null; needsConfirmation: boolean }>;
   signInWithGoogle: () => Promise<{ error: string | null }>;
+  /** Envía el email de recuperación de contraseña. */
+  resetPassword: (email: string) => Promise<{ error: string | null }>;
+  /** Fija la contraseña nueva (tras entrar por el enlace de recuperación). */
+  updatePassword: (password: string) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
+  /**
+   * Borra la cuenta y TODOS sus datos (Edge Function `delete-account` con
+   * service_role; el cascade de la BBDD arrastra clientas/citas/config y la
+   * suscripción de Stripe se cancela allí). Limpia también la caché local.
+   */
+  deleteAccount: () => Promise<{ error: string | null }>;
 }
 
 /**
@@ -57,6 +72,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   status: featureFlags.authEnabled ? 'loading' : 'authenticated',
   session: null,
   user: null,
+  passwordRecovery: false,
 
   init: () => {
     if (!featureFlags.authEnabled) {
@@ -78,27 +94,33 @@ export const useAuthStore = create<AuthState>((set) => ({
     });
 
     // Fuente de verdad continua: login, logout, refresco de token, etc.
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       setUserScope(session?.user?.id ?? null);
       set({
         session,
         user: session?.user ?? null,
         status: session ? 'authenticated' : 'unauthenticated',
+        // En web, el enlace de "recuperar contraseña" vuelve al origin y
+        // supabase-js emite PASSWORD_RECOVERY tras canjear el code.
+        ...(event === 'PASSWORD_RECOVERY' ? { passwordRecovery: true } : {}),
       });
     });
 
-    // En Android, el login con Google vuelve por deep link: capturamos la URL y
-    // completamos la sesión (intercambio del code, PKCE).
+    // En Android, el login con Google y la recuperación de contraseña vuelven
+    // por deep link: capturamos la URL y completamos la sesión (code, PKCE).
     let removeDeepLink: (() => void) | undefined;
     if (Capacitor.isNativePlatform()) {
       const handle = App.addListener('appUrlOpen', ({ url }) => {
-        if (!url.includes('login-callback')) return;
+        const isLogin = url.includes('login-callback');
+        const isReset = url.includes('reset-callback');
+        if (!isLogin && !isReset) return;
         void (async () => {
           try {
             const code = new URL(url).searchParams.get('code');
             if (code) await supabase.auth.exchangeCodeForSession(code);
+            if (isReset) set({ passwordRecovery: true });
           } catch (e) {
-            console.warn('[useAuthStore] No se pudo completar el login con Google:', e);
+            console.warn('[useAuthStore] No se pudo completar el acceso por deep link:', e);
           } finally {
             await Browser.close().catch(() => {});
           }
@@ -143,9 +165,43 @@ export const useAuthStore = create<AuthState>((set) => ({
     return { error: null };
   },
 
+  resetPassword: async (email) => {
+    const native = Capacitor.isNativePlatform();
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      // El enlace del email vuelve por deep link en Android y al origin en web.
+      redirectTo: native ? 'com.glambook.app://reset-callback' : window.location.origin,
+    });
+    return { error: error?.message ?? null };
+  },
+
+  updatePassword: async (password) => {
+    const { error } = await supabase.auth.updateUser({ password });
+    if (!error) set({ passwordRecovery: false });
+    return { error: error?.message ?? null };
+  },
+
   signOut: async () => {
     await supabase.auth.signOut();
     clearInMemoryStores();
     // onAuthStateChange pondrá status='unauthenticated'.
+  },
+
+  deleteAccount: async () => {
+    const { error } = await supabase.functions.invoke('delete-account');
+    if (error) return { error: error.message };
+    // Limpiar la caché local del usuario ANTES de perder el scope (signOut lo resetea).
+    try {
+      localStorage.removeItem(dataKeys.db());
+      localStorage.removeItem(dataKeys.dbBackup());
+      localStorage.removeItem(dataKeys.syncQueue());
+      localStorage.removeItem(dataKeys.welcomeSeen());
+    } catch {
+      // Si localStorage falla, no bloqueamos el borrado (los datos remotos ya no existen).
+    }
+    // La sesión del servidor ya no existe (usuario borrado); limpiar la local.
+    await supabase.auth.signOut().catch(() => {});
+    clearInMemoryStores();
+    set({ session: null, user: null, status: 'unauthenticated' });
+    return { error: null };
   },
 }));

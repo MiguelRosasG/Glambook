@@ -43,6 +43,11 @@ drop table if exists public.subscriptions cascade;
 -- frecuente, y los backups de Supabase (plan Pro) permiten recuperar.
 -- ----------------------------------------------------------------------------
 
+-- Los CHECK de cada tabla son la última línea de defensa (ver
+-- docs/migrations/004_hardening.sql): aunque un cliente hostil salte la app y
+-- hable con la API REST con su JWT, el motor rechaza formatos inválidos, valores
+-- fuera de rango y campos desproporcionados (abuso de almacenamiento).
+
 create table public.clients (
   id              text   primary key,
   user_id         uuid   not null references auth.users(id) on delete cascade default auth.uid(),
@@ -55,7 +60,19 @@ create table public.clients (
   repeat_interval integer,
   birthday        text,
   tags            jsonb  not null default '[]'::jsonb,
-  created_at      bigint not null
+  created_at      bigint not null,
+  constraint cli_id_len       check (char_length(id) between 1 and 64),
+  constraint cli_name_len     check (char_length(name) between 1 and 120),
+  constraint cli_phone_len    check (phone is null or char_length(phone) <= 30),
+  constraint cli_email_len    check (email is null or char_length(email) <= 254),
+  constraint cli_notes_len    check (notes is null or char_length(notes) <= 2000),
+  constraint cli_color_len    check (char_length(color) <= 30),
+  constraint cli_avail_enum   check (availability in ('any','morning','afternoon')),
+  constraint cli_birthday_fmt check (birthday is null or birthday ~ '^\d{4}-\d{2}-\d{2}$'),
+  constraint cli_repeat_range check (repeat_interval is null or (repeat_interval > 0 and repeat_interval <= 365)),
+  constraint cli_tags_size    check (pg_column_size(tags) <= 5000),
+  -- Ids únicos POR USUARIO: permite la FK compuesta de appointments (mismo dueño).
+  constraint clients_user_id_id_key unique (user_id, id)
 );
 create index idx_clients_user on public.clients(user_id);
 
@@ -66,14 +83,20 @@ create table public.services (
   duration integer not null,
   price    numeric not null default 0,
   color    text    not null,
-  active   boolean not null default true
+  active   boolean not null default true,
+  constraint svc_id_len      check (char_length(id) between 1 and 64),
+  constraint svc_name_len    check (char_length(name) between 1 and 120),
+  constraint svc_duration    check (duration > 0 and duration <= 1440),
+  constraint svc_price_range check (price >= 0 and price <= 100000),
+  constraint svc_color_len   check (char_length(color) <= 30),
+  constraint services_user_id_id_key unique (user_id, id)
 );
 create index idx_services_user on public.services(user_id);
 
 create table public.appointments (
   id            text    primary key,
   user_id       uuid    not null references auth.users(id) on delete cascade default auth.uid(),
-  client_id     text    not null references public.clients(id),
+  client_id     text    not null,
   service_id    text    not null,
   date          text    not null,           -- YYYY-MM-DD
   time          text    not null,           -- HH:MM
@@ -84,7 +107,21 @@ create table public.appointments (
   tags          jsonb   not null default '[]'::jsonb,
   history       jsonb   not null default '[]'::jsonb,
   reminder_sent boolean not null default false,
-  created_at    bigint  not null
+  created_at    bigint  not null,
+  constraint appt_id_len      check (char_length(id) between 1 and 64),
+  constraint appt_date_format check (date ~ '^\d{4}-\d{2}-\d{2}$'),
+  constraint appt_time_format check (time ~ '^([01]\d|2[0-3]):[0-5]\d$'),
+  constraint appt_status_enum check (status in ('confirmed','pending','completed','cancelled','noshow','reschedule')),
+  constraint appt_price_range check (price >= 0 and price <= 100000),
+  constraint appt_duration    check (duration > 0 and duration <= 1440),
+  constraint appt_notes_len   check (char_length(notes) <= 2000),
+  constraint appt_hist_size   check (pg_column_size(history) <= 50000),
+  constraint appt_tags_size   check (pg_column_size(tags) <= 5000),
+  constraint appt_svc_len     check (char_length(service_id) <= 64),
+  constraint appointments_user_id_id_key unique (user_id, id),
+  -- FK compuesta: una cita solo puede referenciar clientas DEL MISMO usuario.
+  constraint appointments_user_client_fkey
+    foreign key (user_id, client_id) references public.clients (user_id, id)
 );
 create index idx_appointments_client on public.appointments(client_id);
 create index idx_appointments_date   on public.appointments(date);
@@ -97,7 +134,14 @@ create table public.blocks (
   start_time text   not null,               -- HH:MM
   end_time   text   not null,               -- HH:MM
   reason     text   not null default '',
-  created_at bigint not null
+  created_at bigint not null,
+  constraint blk_id_len       check (char_length(id) between 1 and 64),
+  constraint blk_date_format  check (date ~ '^\d{4}-\d{2}-\d{2}$'),
+  constraint blk_start_format check (start_time ~ '^([01]\d|2[0-3]):[0-5]\d$'),
+  constraint blk_end_format   check (end_time ~ '^([01]\d|2[0-3]):[0-5]\d$'),
+  constraint blk_range        check (end_time > start_time),
+  constraint blk_reason_len   check (char_length(reason) <= 500),
+  constraint blocks_user_id_id_key unique (user_id, id)
 );
 create index idx_blocks_user on public.blocks(user_id);
 
@@ -105,7 +149,8 @@ create index idx_blocks_user on public.blocks(user_id);
 -- app guarda con upsert onConflict user_id y lee su propia fila vía RLS.
 create table public.config (
   user_id uuid  primary key references auth.users(id) on delete cascade default auth.uid(),
-  data    jsonb not null
+  data    jsonb not null,
+  constraint cfg_data_size check (pg_column_size(data) <= 200000)
 );
 
 -- ----------------------------------------------------------------------------
@@ -138,7 +183,8 @@ end $$;
 
 create table public.subscriptions (
   user_id                uuid        primary key references auth.users(id) on delete cascade default auth.uid(),
-  status                 text        not null default 'trialing',  -- trialing|active|past_due|canceled
+  status                 text        not null default 'trialing'
+                         constraint sub_status_enum check (status in ('trialing','active','past_due','canceled')),
   plan                   text,
   trial_end              timestamptz not null default (now() + interval '14 days'),
   current_period_end     timestamptz,

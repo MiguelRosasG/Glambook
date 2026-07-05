@@ -14,6 +14,7 @@ import {
   IconBug,
   IconLogout,
   IconCreditCard,
+  IconTrash,
 } from '@tabler/icons-react';
 import { Capacitor } from '@capacitor/core';
 import { requestNotificationPermission } from '@/services/notificationsService';
@@ -138,10 +139,14 @@ export default function SettingsView() {
       return;
     }
 
-    const { db, counts } = parsed;
+    const { db, counts, discarded } = parsed;
+    const discardedNote =
+      discarded > 0
+        ? `\n\nAviso: ${discarded} registro${discarded !== 1 ? 's' : ''} del archivo estaba${discarded !== 1 ? 'n' : ''} dañado${discarded !== 1 ? 's' : ''} y no se restaurará${discarded !== 1 ? 'n' : ''}.`
+        : '';
     confirmAction({
       title: '¿Restaurar esta copia?',
-      message: `Se reemplazarán TODOS los datos actuales por:\n${counts.clients} clientas · ${counts.services} servicios · ${counts.appointments} citas.\n\nEsta acción no se puede deshacer.`,
+      message: `Se reemplazarán TODOS los datos actuales por:\n${counts.clients} clientas · ${counts.services} servicios · ${counts.appointments} citas.${discardedNote}\n\nEsta acción no se puede deshacer.`,
       confirmLabel: 'Restaurar',
       confirmStyle: 'danger',
       onConfirm: () => {
@@ -239,6 +244,38 @@ export default function SettingsView() {
       confirmStyle: 'danger',
       onConfirm: () => {
         void useAuthStore.getState().signOut();
+      },
+    });
+  }
+
+  function handleDeleteAccount() {
+    // Doble confirmación: es la acción más destructiva de toda la app.
+    confirmAction({
+      title: '¿Eliminar tu cuenta?',
+      message:
+        'Se borrarán PARA SIEMPRE tu cuenta y todos tus datos: clientas, citas, servicios y configuración. Si tienes una suscripción, se cancela.\n\nEsta acción no se puede deshacer.',
+      confirmLabel: 'Continuar',
+      confirmStyle: 'danger',
+      onConfirm: () => {
+        confirmAction({
+          title: 'Última confirmación',
+          message:
+            'Consejo: haz antes una copia de seguridad (Ajustes → Copia de seguridad) por si cambias de idea.\n\n¿Borrar la cuenta definitivamente?',
+          confirmLabel: 'Borrar definitivamente',
+          confirmStyle: 'danger',
+          onConfirm: () => {
+            void (async () => {
+              toast('Borrando tu cuenta…', 'info');
+              const { error } = await useAuthStore.getState().deleteAccount();
+              if (error) {
+                console.warn('[SettingsView] Error borrando la cuenta:', error);
+                toast('No se pudo borrar la cuenta. Inténtalo de nuevo o escríbenos.', 'error');
+                return;
+              }
+              toast('Cuenta eliminada. Gracias por probar Glambook.', 'success');
+            })();
+          },
+        });
       },
     });
   }
@@ -445,6 +482,13 @@ export default function SettingsView() {
               title="Cerrar sesión"
               subtitle={userEmail ?? 'Sesión activa'}
               onClick={handleSignOut}
+            />
+            <SettingsRow
+              icon={<IconTrash size={20} />}
+              iconColor="#c9485a"
+              title="Eliminar cuenta"
+              subtitle="Borra tu cuenta y todos tus datos para siempre"
+              onClick={handleDeleteAccount}
             />
           </SettingsGroup>
         </SettingsSection>

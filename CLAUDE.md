@@ -11,6 +11,7 @@
 - `docs/ESTADO_MULTINEGOCIO.md`: punto de entrada. Estado del multi-negocio/login y qué falta. Empezar aquí.
 - `docs/CUTOVER_PROD.md`: guion paso a paso para pasar el login a producción sin perder datos.
 - `docs/migrations/001_multitenant.sql`: migración SQL en sitio (mono a multi-negocio) para una BBDD con datos.
+- `docs/migrations/004_hardening.sql`: endurecimiento (CHECKs de integridad, unique por usuario, FK compuesta; bloque opcional de RLS por suscripción para el lanzamiento del cobro).
 - `docs/schema.sql`: esquema multi-negocio (login) para crear una BBDD desde cero.
 - `docs/MULTI_TENANT_PLAN.md`: plan original por fases del multi-negocio.
 - `docs/NEGOCIO_COSTES_PRECIOS.md`: negocio (costes, infraestructura, precios y monetización).

@@ -15,7 +15,7 @@
 
 import Stripe from 'npm:stripe';
 import { createClient } from 'npm:@supabase/supabase-js';
-import { cors, json } from '../_shared/cors.ts';
+import { cors, json, safeReturnUrl } from '../_shared/cors.ts';
 
 const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') ?? '');
 const priceId = Deno.env.get('STRIPE_PRICE_ID') ?? '';
@@ -36,10 +36,10 @@ Deno.serve(async (req) => {
 
     const { returnTo, native } = await req.json().catch(() => ({ returnTo: '', native: false }));
     // Stripe exige https: en nativo volvemos a la página puente (que rebota al
-    // deep link); en web, al origin de la app.
+    // deep link); en web, al origin de la app (returnTo validado contra Origin).
     const successUrl = native
       ? `${Deno.env.get('SUPABASE_URL') ?? ''}/functions/v1/billing-return`
-      : (returnTo as string) || (req.headers.get('origin') ?? '');
+      : safeReturnUrl(returnTo, req.headers.get('origin'));
 
     // ¿Ya tiene Customer de Stripe? Si no, lo creamos y lo guardamos.
     const { data: sub } = await admin
@@ -55,10 +55,16 @@ Deno.serve(async (req) => {
         metadata: { user_id: user.id },
       });
       customerId = customer.id;
-      await admin
+      // upsert (no update): si la fila de suscripción no existiera (p. ej. el
+      // trigger de alta falló), un update sería un no-op silencioso y el pago
+      // del usuario nunca se reflejaría. El upsert garantiza la fila.
+      const { error: linkErr } = await admin
         .from('subscriptions')
-        .update({ stripe_customer_id: customerId, updated_at: new Date().toISOString() })
-        .eq('user_id', user.id);
+        .upsert(
+          { user_id: user.id, stripe_customer_id: customerId, updated_at: new Date().toISOString() },
+          { onConflict: 'user_id' },
+        );
+      if (linkErr) console.error('[create-checkout] error guardando customer:', linkErr.message);
     }
 
     const session = await stripe.checkout.sessions.create({

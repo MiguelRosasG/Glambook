@@ -71,6 +71,10 @@ export default function PaywallView() {
           <p className="text-[12px] font-bold uppercase tracking-wide text-text-2">Plan</p>
           <p className="mt-1 text-[26px] font-extrabold text-text">{PRICE_LABEL}</p>
           <p className="mt-1 text-[12.5px] text-text-3">Sin comisiones por cita. Cancela cuando quieras.</p>
+          <p className="mt-2.5 text-[12px] text-text-3">
+            Tus clientas, citas y datos siguen a salvo en tu cuenta: al suscribirte lo recuperas todo tal
+            como estaba.
+          </p>
         </div>
 
         <Button type="button" variant="primary" block disabled={busy} onClick={handleSubscribe}>

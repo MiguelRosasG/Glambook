@@ -21,6 +21,8 @@
     "@capacitor/local-notifications": "^8.2.0",
     "@capacitor/preferences": "^8.0.1",
     "@capacitor/share": "^8.0.1",
+    "@fontsource/nunito": "^5.2.7",
+    "@fontsource/playfair-display": "^5.2.8",
     "@supabase/supabase-js": "^2.108.2",
     "@tabler/icons-react": "^3.44.0",
     "react": "^19.2.6",

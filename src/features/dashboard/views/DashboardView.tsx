@@ -62,14 +62,21 @@ export default function DashboardView() {
 
   return (
     <div className="flex flex-col gap-4 pb-6 pt-4">
-      <NextAppointmentBanner onSelect={handleSelectAppointment} />
-
       <div className="px-5">
         <h2 className="font-display text-[22px] font-bold text-text">{greeting} {greetingEmoji}</h2>
       </div>
 
-      <TodayMoneyCard />
-      <StatsCards />
+      <NextAppointmentBanner onSelect={handleSelectAppointment} />
+
+      {/* Bento: "Previsto hoy" ocupa las 2 columnas como pieza destacada, y debajo
+          las dos mini-stats. Un único bloque cohesionado en vez de cajas apiladas. */}
+      <div className="grid grid-cols-2 gap-3 px-5">
+        <div className="col-span-2">
+          <TodayMoneyCard />
+        </div>
+        <StatsCards />
+      </div>
+
       {/* Todas las alertas agrupadas en un solo bloque "Avisos" para no apilar cajas. */}
       <TodayAlerts />
       <FreeSlotsBanner />

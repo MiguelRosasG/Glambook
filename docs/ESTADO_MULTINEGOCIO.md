@@ -30,6 +30,11 @@ manuales (la lista numerada de más abajo queda como referencia histórica):
   borrado de cuenta). Falta rellenar los `[corchetes]` (nombre/NIF/dirección/email/
   ciudad) y publicarlos en una URL pública — solo necesario al publicar en Google
   Play o cuando entren usuarios reales. Se dejó para más adelante a propósito.
+- 🔗 **Enlaces legales cableados en la app**: línea de consentimiento en el
+  registro ("Al continuar aceptas los Términos y la Política de Privacidad") y
+  sección "Legal" en Ajustes. Ambos leen de `src/config/legal.ts` (`LEGAL_URLS`,
+  ahora vacío). Al pegar las 2 URLs publicadas ahí, los enlaces se activan solos:
+  en el registro pasan de texto a enlace y la sección Legal de Ajustes aparece.
 
 Auditoría de seguridad completa + mejoras aplicadas en código. Lo que cambió:
 

@@ -1,9 +1,26 @@
 import { useState, type FormEvent } from 'react';
-import { IconSparkles, IconEye, IconEyeOff, IconBrandGoogle } from '@tabler/icons-react';
+import { IconEye, IconEyeOff, IconBrandGoogle } from '@tabler/icons-react';
 import { Button, Input } from '@/components/ui';
+import { AppLogo } from '@/components/ui/AppLogo';
 import { useAuthStore } from '@/store/useAuthStore';
 import { featureFlags } from '@/config/featureFlags';
+import { LEGAL_URLS } from '@/config/legal';
+import { openExternalUrl } from '@/utils/openUrl';
 import { toast } from '@/store/useToastStore';
+
+/**
+ * Palabra del texto legal: enlace clicable si su documento ya está publicado
+ * (URL en LEGAL_URLS), o texto resaltado si aún no hay URL. Así el consentimiento
+ * se muestra desde ya y los enlaces se activan solos al publicar los documentos.
+ */
+function LegalWord({ label, url }: { label: string; url: string }) {
+  if (!url) return <span className="font-semibold text-text-2">{label}</span>;
+  return (
+    <button type="button" onClick={() => void openExternalUrl(url)} className="font-semibold text-rose underline">
+      {label}
+    </button>
+  );
+}
 
 type Mode = 'signin' | 'signup';
 
@@ -135,8 +152,8 @@ export default function LoginView() {
     <div className="flex min-h-screen flex-col justify-center bg-bg px-7 py-12">
       <div className="mx-auto w-full max-w-[340px]">
         <div className="mb-11 flex flex-col items-center text-center">
-          <IconSparkles size={30} stroke={1.75} className="text-rose" />
-          <h1 className="mt-3 text-[23px] font-extrabold tracking-tight text-text">Glambook</h1>
+          <AppLogo />
+          <h1 className="mt-4 text-[23px] font-extrabold tracking-tight text-text">Glambook</h1>
           <p className="mt-1.5 text-[13px] text-text-3">
             {isSignin ? 'Inicia sesión para continuar' : 'Crea tu cuenta'}
           </p>
@@ -228,6 +245,14 @@ export default function LoginView() {
             </>
           )}
         </button>
+
+        {/* Consentimiento legal: cubre email/contraseña y Google (ambos crean
+            cuenta). Se muestra siempre; los enlaces se activan al publicar los
+            documentos y rellenar LEGAL_URLS. */}
+        <p className="mt-6 text-center text-[11.5px] leading-relaxed text-text-3">
+          Al continuar aceptas los <LegalWord label="Términos" url={LEGAL_URLS.terms} /> y la{' '}
+          <LegalWord label="Política de Privacidad" url={LEGAL_URLS.privacy} />.
+        </p>
       </div>
     </div>
   );

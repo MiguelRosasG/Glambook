@@ -1,5 +1,6 @@
 export * from './Button';
 export * from './Input';
+export * from './NumberField';
 export * from './Select';
 export * from './SelectMenu';
 export * from './DateField';

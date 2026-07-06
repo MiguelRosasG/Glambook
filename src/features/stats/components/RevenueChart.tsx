@@ -16,7 +16,7 @@ export function RevenueChart({ months }: RevenueChartProps) {
   const max = Math.max(...months.map((m) => m.revenue), 0);
 
   return (
-    <div className="rounded-glam-lg border border-border bg-bg-2 p-4">
+    <div className="rounded-glam-lg border border-border bg-bg-2 p-4 shadow-glam">
       <h3 className="mb-3 text-[13px] font-bold text-text">Ingresos — últimos 6 meses</h3>
 
       {max === 0 ? (

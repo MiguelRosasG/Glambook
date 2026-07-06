@@ -29,9 +29,10 @@ export function Header({ title, actions, onBack }: HeaderProps) {
 
   return (
     <header
-      className="flex shrink-0 items-center justify-between border-b border-border bg-bg-2 px-5 pb-3.5"
+      className="shrink-0 border-b border-border bg-bg-2"
       style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 0.875rem)' }}
     >
+      <div className="mx-auto flex max-w-[560px] items-center justify-between px-5 pb-3.5">
       {onBack ? (
         <button onClick={onBack} className="flex items-center gap-2 text-text">
           <IconArrowLeft size={20} />
@@ -55,6 +56,7 @@ export function Header({ title, actions, onBack }: HeaderProps) {
             <IconSettings size={20} />
           </button>
         )}
+      </div>
       </div>
     </header>
   );

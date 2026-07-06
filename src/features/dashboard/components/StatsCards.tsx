@@ -28,10 +28,12 @@ export function StatsCards() {
     },
   ];
 
+  // Dos piezas del bento (las coloca DashboardView dentro de la rejilla, una por
+  // columna). Devuelve un fragmento para integrarse en la rejilla del padre.
   return (
-    <div className="grid grid-cols-2 gap-2.5 px-5">
+    <>
       {items.map((item) => (
-        <div key={item.label} className="rounded-glam-lg border border-border bg-bg-2 p-3">
+        <div key={item.label} className="rounded-glam-lg border border-border bg-bg-2 p-3.5 shadow-glam">
           <div className={['mb-2 flex h-8 w-8 items-center justify-center rounded-[9px]', item.iconBg].join(' ')}>
             {item.icon}
           </div>
@@ -39,6 +41,6 @@ export function StatsCards() {
           <div className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-text-3">{item.label}</div>
         </div>
       ))}
-    </div>
+    </>
   );
 }

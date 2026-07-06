@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { IconTrash } from '@tabler/icons-react';
-import { Drawer, Button, Input } from '@/components/ui';
+import { Drawer, Button, Input, NumberField } from '@/components/ui';
 import type { Service } from '@/types';
 import { PALETTE_COLORS } from '@/utils/formatters';
 
@@ -57,8 +57,8 @@ export function ServiceFormDrawer({ open, editingService, onClose, onSave, onDel
       <Input label="Nombre" value={name} onChange={(e) => setName(e.target.value)} placeholder="Manicura francesa" />
 
       <div className="grid grid-cols-2 gap-3">
-        <Input label="Duración (min)" type="number" value={duration} onChange={(e) => setDuration(Number(e.target.value))} />
-        <Input label="Precio" type="number" value={price} onChange={(e) => setPrice(Number(e.target.value))} />
+        <NumberField label="Duración (min)" value={duration} onChange={setDuration} />
+        <NumberField label="Precio" value={price} onChange={setPrice} decimal />
       </div>
 
       <div className="mb-3.5">

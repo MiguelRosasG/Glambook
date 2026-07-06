@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Drawer, Button, SelectMenu, DateField, Input, Textarea } from '@/components/ui';
+import { Drawer, Button, SelectMenu, DateField, NumberField, Textarea } from '@/components/ui';
 import { ClientSearchInput } from './ClientSearchInput';
 import { TimeSlotSelect } from './TimeSlotSelect';
 import { StatusReasonPicker } from './StatusReasonPicker';
@@ -104,18 +104,8 @@ export function AppointmentFormDrawer({ open, onClose, editingAppointment, initi
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <Input
-          label={`Precio (${form.currency})`}
-          type="number"
-          value={form.price}
-          onChange={(e) => form.setPrice(Number(e.target.value))}
-        />
-        <Input
-          label="Duración (min)"
-          type="number"
-          value={form.duration}
-          onChange={(e) => form.setDuration(Number(e.target.value))}
-        />
+        <NumberField label={`Precio (${form.currency})`} value={form.price} onChange={form.setPrice} decimal />
+        <NumberField label="Duración (min)" value={form.duration} onChange={form.setDuration} />
       </div>
 
       <SelectMenu

@@ -15,12 +15,16 @@ import {
   IconLogout,
   IconCreditCard,
   IconTrash,
+  IconShieldLock,
+  IconFileText,
 } from '@tabler/icons-react';
 import { Capacitor } from '@capacitor/core';
 import { requestNotificationPermission } from '@/services/notificationsService';
 import { startCheckout, openBillingPortal } from '@/services/billingService';
 import { useBillingStore, selectTrialDaysLeft } from '@/store/useBillingStore';
 import { featureFlags } from '@/config/featureFlags';
+import { LEGAL_URLS, legalLinksReady } from '@/config/legal';
+import { openExternalUrl } from '@/utils/openUrl';
 import { useServiceManagement } from '../hooks/useServiceManagement';
 import {
   SettingsSection,
@@ -468,6 +472,29 @@ export default function SettingsView() {
                 </span>
               }
               onClick={handleBilling}
+            />
+          </SettingsGroup>
+        </SettingsSection>
+      )}
+
+      {/* Solo se muestra cuando los documentos legales tienen URL publicada
+          (LEGAL_URLS). Hasta entonces se oculta para no dejar enlaces rotos. */}
+      {legalLinksReady && (
+        <SettingsSection title="Legal">
+          <SettingsGroup>
+            <SettingsRow
+              icon={<IconShieldLock size={20} />}
+              iconColor="#5a7eb8"
+              title="Política de privacidad"
+              subtitle="Cómo tratamos tus datos"
+              onClick={() => void openExternalUrl(LEGAL_URLS.privacy)}
+            />
+            <SettingsRow
+              icon={<IconFileText size={20} />}
+              iconColor="#6b6560"
+              title="Términos de servicio"
+              subtitle="Condiciones de uso de la app"
+              onClick={() => void openExternalUrl(LEGAL_URLS.terms)}
             />
           </SettingsGroup>
         </SettingsSection>

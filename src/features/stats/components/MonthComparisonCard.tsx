@@ -21,7 +21,7 @@ export function MonthComparisonCard({ comparison }: MonthComparisonCardProps) {
   return (
     <div>
       <h3 className="mb-2 px-1 text-[11px] font-bold uppercase tracking-wide text-text-3">Este mes vs anterior</h3>
-      <div className="rounded-glam-lg border border-border bg-bg-2 p-4">
+      <div className="rounded-glam-lg border border-border bg-bg-2 p-4 shadow-glam">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="text-[11px] font-bold uppercase tracking-wide text-text-3">Este mes</div>

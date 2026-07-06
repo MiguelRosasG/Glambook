@@ -15,25 +15,36 @@ const NAV_ITEMS = [
 export function BottomNav() {
   return (
     <nav
-      className="flex shrink-0 items-center justify-around border-t border-border bg-bg-2 px-1 pt-3"
-      style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 0.75rem)' }}
+      // Cristal contenido: barra translúcida con desenfoque del contenido que
+      // pasa por debajo. Es el único acento "glass" de la app (no estorba a la
+      // lectura y el coste de blur en un bar pequeño es asumible).
+      className="shrink-0 border-t border-border bg-bg-2/85 backdrop-blur-md"
+      style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 0.5rem)' }}
     >
-      {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
-        <NavLink
-          key={to}
-          to={to}
-          end={to === '/'}
-          className={({ isActive }) =>
-            [
-              'flex flex-1 flex-col items-center gap-1 py-1 text-[11px] font-bold transition-colors',
-              isActive ? 'text-rose' : 'text-text-3',
-            ].join(' ')
-          }
-        >
-          <Icon size={22} />
-          {label}
-        </NavLink>
-      ))}
+      <div className="mx-auto flex max-w-[560px] items-center justify-around px-1 pt-2">
+        {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+          <NavLink key={to} to={to} end={to === '/'} className="flex flex-1 flex-col items-center gap-1 py-1">
+            {({ isActive }) => (
+              <>
+                {/* Píldora activa (estilo Material 3): resalta la pestaña sin gritar. */}
+                <span
+                  className={[
+                    'flex h-7 w-14 items-center justify-center rounded-full transition-colors',
+                    isActive ? 'bg-rose-dim text-rose' : 'text-text-3',
+                  ].join(' ')}
+                >
+                  <Icon size={22} />
+                </span>
+                <span
+                  className={['text-[11px] font-bold transition-colors', isActive ? 'text-rose' : 'text-text-3'].join(' ')}
+                >
+                  {label}
+                </span>
+              </>
+            )}
+          </NavLink>
+        ))}
+      </div>
     </nav>
   );
 }

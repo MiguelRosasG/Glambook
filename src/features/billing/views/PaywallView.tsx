@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { IconSparkles, IconRefresh } from '@tabler/icons-react';
+import { IconRefresh } from '@tabler/icons-react';
 import { Button } from '@/components/ui';
+import { AppLogo } from '@/components/ui/AppLogo';
 import { useBillingStore } from '@/store/useBillingStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { startCheckout, openBillingPortal } from '@/services/billingService';
@@ -62,8 +63,8 @@ export default function PaywallView() {
     <div className="flex min-h-screen flex-col justify-center bg-bg px-7 py-12">
       <div className="mx-auto w-full max-w-[340px]">
         <div className="mb-10 flex flex-col items-center text-center">
-          <IconSparkles size={30} stroke={1.75} className="text-rose" />
-          <h1 className="mt-3 text-[23px] font-extrabold tracking-tight text-text">Glambook</h1>
+          <AppLogo />
+          <h1 className="mt-4 text-[23px] font-extrabold tracking-tight text-text">Glambook</h1>
           <p className="mt-2 text-[13.5px] leading-relaxed text-text-3">{reason}</p>
         </div>
 

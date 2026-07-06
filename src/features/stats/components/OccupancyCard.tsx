@@ -19,7 +19,7 @@ export function OccupancyCard({ pct, bookedMinutes, availableMinutes }: Occupanc
   if (pct === null) return null;
 
   return (
-    <div className="rounded-glam-lg border border-border bg-bg-2 p-4">
+    <div className="rounded-glam-lg border border-border bg-bg-2 p-4 shadow-glam">
       <div className="mb-2 flex items-center justify-between">
         <h3 className="text-[13px] font-bold text-text">Ocupación este mes</h3>
         <span className="font-display text-[18px] font-bold text-rose">{pct}%</span>

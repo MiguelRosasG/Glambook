@@ -19,7 +19,7 @@ export function TopList({ title, items, emptyText }: TopListProps) {
   const maxValue = Math.max(...items.map((i) => i.rawValue), 1);
 
   return (
-    <div className="rounded-glam-lg border border-border bg-bg-2 p-4">
+    <div className="rounded-glam-lg border border-border bg-bg-2 p-4 shadow-glam">
       <h3 className="mb-3 text-[13px] font-bold text-text">{title}</h3>
       {items.length === 0 ? (
         <p className="text-[12px] text-text-3">{emptyText}</p>

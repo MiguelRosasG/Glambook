@@ -39,8 +39,10 @@ Lo que queda es sobre todo trámite. Agrupado por bloques.
 
 ## ✨ Bloque 3 — Mejoras de producto (no bloquean, suben conversión/enganche)
 
-- [ ] **Onboarding inicial** (asistente de 3 pasos: negocio → servicios → horario).
-      Lo más rentable para que los trials de 14 días no mueran el primer día.
+- [x] **Onboarding inicial** — HECHO. Asistente de primer uso (bienvenida →
+      nombre del negocio → servicios → listo) en `src/features/onboarding/`. Se
+      muestra solo en el primer arranque (sin servicios y sin haberlo completado),
+      guarda en los stores al terminar y marca `dataKeys.onboardingDone()`.
 - [ ] **Plan anual** en Stripe (reduce bajas, adelanta caja).
 - [ ] **Notificación nocturna** de resumen del día siguiente (crea hábito).
 - [ ] Errores de validación en línea por campo (hoy salen como toast).

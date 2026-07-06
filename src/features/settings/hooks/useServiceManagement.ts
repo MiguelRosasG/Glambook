@@ -86,6 +86,9 @@ export function useServiceManagement() {
       confirmStyle: 'danger',
       onConfirm: () => {
         removeService(service.id);
+        // Cerrar el formulario: si no, el drawer se queda abierto mostrando el
+        // servicio recién borrado y parece que sigue existiendo.
+        closeForm();
         toast('Servicio eliminado', 'success');
       },
     });

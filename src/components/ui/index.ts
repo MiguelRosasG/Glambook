@@ -1,4 +1,5 @@
 export * from './Button';
+export * from './AppLogo';
 export * from './Input';
 export * from './NumberField';
 export * from './Select';

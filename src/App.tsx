@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { BrowserRouter, useNavigate } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
@@ -9,6 +9,7 @@ import { EnvBadge } from '@/components/EnvBadge';
 import { ToastStack, ConfirmSheet } from '@/components/ui';
 import LoginView from '@/features/auth/views/LoginView';
 import ResetPasswordView from '@/features/auth/views/ResetPasswordView';
+import OnboardingWizard from '@/features/onboarding/OnboardingWizard';
 import PaywallView from '@/features/billing/views/PaywallView';
 import { WelcomeTrialModal } from '@/features/billing/components/WelcomeTrialModal';
 import { useSyncQueue, useNotificationScheduler } from '@/hooks';
@@ -17,6 +18,7 @@ import { useUIStore } from '@/store/useUIStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useBillingStore, selectHasAccess } from '@/store/useBillingStore';
 import { loadInitialDB } from '@/store/persistDB';
+import { dataKeys } from '@/config/storageKeys';
 import { snapshotLocalDB } from '@/services/localStorageService';
 import { useClientsStore } from '@/store/useClientsStore';
 import { useServicesStore } from '@/store/useServicesStore';
@@ -43,6 +45,17 @@ function hideAppSplash(): void {
  */
 function AuthenticatedApp() {
   const navigate = useNavigate();
+  // Onboarding de primer uso: mostrar si no hay servicios y no se completó antes.
+  // Se calcula en el inicializador (una vez, en el montaje) para no hacer setState
+  // dentro del efecto. loadInitialDB solo lee localStorage, es barato.
+  const [showOnboarding, setShowOnboarding] = useState(() => {
+    try {
+      if (localStorage.getItem(dataKeys.onboardingDone()) === '1') return false;
+      return loadInitialDB().services.length === 0;
+    } catch {
+      return false; // ante la duda, no interrumpir con el asistente.
+    }
+  });
 
   useEffect(() => {
     // Al entrar (login o arranque) empezar siempre en el Inicio. Sin esto, si
@@ -74,6 +87,7 @@ function AuthenticatedApp() {
     <>
       <AppRouter />
       <WelcomeTrialModal />
+      {showOnboarding && <OnboardingWizard onDone={() => setShowOnboarding(false)} />}
     </>
   );
 }

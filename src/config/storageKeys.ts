@@ -45,6 +45,8 @@ export const dataKeys = {
   syncQueue: () => `natalianails_sync_queue${ENV_SUFFIX}${userSuffix()}`,
   /** Marca de que el usuario ya vio el modal de bienvenida del trial (una vez). */
   welcomeSeen: () => `nn_welcome_seen${ENV_SUFFIX}${userSuffix()}`,
+  /** Marca de que el usuario ya completó (o saltó) el onboarding inicial. */
+  onboardingDone: () => `nn_onboarding_done${ENV_SUFFIX}${userSuffix()}`,
 } as const;
 
 export const STORAGE_KEYS = {

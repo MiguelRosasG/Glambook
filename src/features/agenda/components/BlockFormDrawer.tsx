@@ -5,6 +5,7 @@ import { useBlocksStore } from '@/store/useBlocksStore';
 import { useAppointmentsStore } from '@/store/useAppointmentsStore';
 import { useWorkingHours } from '@/hooks/useWorkingHours';
 import { timeToMinutes } from '@/utils/dateUtils';
+import { blocksForDate } from '@/utils/blocks';
 import { toast } from '@/store/useToastStore';
 import type { TimeBlock } from '@/types';
 
@@ -18,6 +19,14 @@ interface BlockFormDrawerProps {
 }
 
 const QUICK_REASONS = ['Comida', 'Descanso', 'Médico', 'Recados', 'Personal'];
+
+/** Días de la semana en orden de lectura (Lun→Dom); `n` es el getDay() (0=Dom). */
+const WEEKDAYS = [
+  { n: 1, label: 'L' }, { n: 2, label: 'M' }, { n: 3, label: 'X' },
+  { n: 4, label: 'J' }, { n: 5, label: 'V' }, { n: 6, label: 'S' }, { n: 0, label: 'D' },
+];
+
+type RepeatMode = 'none' | 'daily' | 'custom';
 
 /**
  * Drawer para crear, editar o quitar un bloqueo de tiempo (franja ocupada que
@@ -36,6 +45,8 @@ export function BlockFormDrawer({ open, onClose, date, editingBlock, initialStar
   const [start, setStart] = useState('');
   const [end, setEnd] = useState('');
   const [reason, setReason] = useState('');
+  const [repeatMode, setRepeatMode] = useState<RepeatMode>('none');
+  const [weekdays, setWeekdays] = useState<number[]>([]);
 
   // Franjas ya ocupadas ese día (citas activas + otros bloqueos). Sirven para no
   // dejar crear ni preseleccionar un bloqueo que pise una cita.
@@ -43,8 +54,8 @@ export function BlockFormDrawer({ open, onClose, date, editingBlock, initialStar
     const appts = appointments
       .filter((a) => a.date === date && a.status !== 'cancelled' && a.status !== 'noshow')
       .map((a) => ({ start: timeToMinutes(a.time), end: timeToMinutes(a.time) + (a.duration || 60) }));
-    const blks = blocks
-      .filter((b) => b.date === date && b.id !== editingBlock?.id)
+    const blks = blocksForDate(blocks, date)
+      .filter((b) => b.id !== editingBlock?.id)
       .map((b) => ({ start: timeToMinutes(b.start), end: timeToMinutes(b.end) }));
     return [...appts, ...blks];
   }, [appointments, blocks, date, editingBlock]);
@@ -73,6 +84,17 @@ export function BlockFormDrawer({ open, onClose, date, editingBlock, initialStar
       setStart(editingBlock.start);
       setEnd(editingBlock.end);
       setReason(editingBlock.reason);
+      const rec = editingBlock.recurrence;
+      if (!rec || rec.length === 0) {
+        setRepeatMode('none');
+        setWeekdays([]);
+      } else if (rec.length === 7) {
+        setRepeatMode('daily');
+        setWeekdays([]);
+      } else {
+        setRepeatMode('custom');
+        setWeekdays(rec);
+      }
       return;
     }
     const freeStarts = slots.slice(0, -1).filter((sl) => isFree(timeToMinutes(sl)));
@@ -80,6 +102,8 @@ export function BlockFormDrawer({ open, onClose, date, editingBlock, initialStar
     setStart(candidate);
     setEnd(candidate ? defaultEndFor(timeToMinutes(candidate)) : '');
     setReason('');
+    setRepeatMode('none');
+    setWeekdays([]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, editingBlock, initialStart]);
 
@@ -120,15 +144,27 @@ export function BlockFormDrawer({ open, onClose, date, editingBlock, initialStar
       toast('Ese rango se solapa con una cita o bloqueo', 'error');
       return;
     }
-    const data = { date, start, end, reason: reason.trim() };
+    if (repeatMode === 'custom' && weekdays.length === 0) {
+      toast('Elige al menos un día de la semana', 'error');
+      return;
+    }
+    const recurrence: number[] | null =
+      repeatMode === 'none' ? null : repeatMode === 'daily' ? [0, 1, 2, 3, 4, 5, 6] : [...weekdays].sort();
+    // Al editar un recurrente se conserva su fecha de inicio original; al crear,
+    // la fecha del día visto (desde la que empieza a aplicar).
+    const data = { date: editingBlock ? editingBlock.date : date, start, end, reason: reason.trim(), recurrence };
     if (editingBlock) {
       updateBlock({ id: editingBlock.id, ...data });
       toast('Bloqueo actualizado', 'success');
     } else {
       addBlock(data);
-      toast('Hueco bloqueado 🔒', 'success');
+      toast(recurrence ? 'Bloqueo recurrente creado 🔁' : 'Hueco bloqueado 🔒', 'success');
     }
     onClose();
+  }
+
+  function toggleWeekday(n: number) {
+    setWeekdays((w) => (w.includes(n) ? w.filter((d) => d !== n) : [...w, n]));
   }
 
   function handleDelete() {
@@ -202,6 +238,44 @@ export function BlockFormDrawer({ open, onClose, date, editingBlock, initialStar
         ))}
       </div>
       <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Motivo del bloqueo (opcional)" />
+
+      <label className="mb-1.5 mt-4 block text-[12px] font-bold uppercase tracking-wide text-text-2">Repetir</label>
+      <div className="flex gap-2">
+        {([['none', 'No se repite'], ['daily', 'Cada día'], ['custom', 'Días']] as const).map(([mode, label]) => (
+          <button
+            key={mode}
+            type="button"
+            onClick={() => setRepeatMode(mode)}
+            className={[
+              'flex-1 rounded-glam border-[1.5px] px-2 py-2 text-[13px] font-bold transition-colors',
+              repeatMode === mode ? 'border-rose bg-rose-dim text-rose' : 'border-border-2 bg-bg-3 text-text-2',
+            ].join(' ')}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {repeatMode === 'custom' && (
+        <div className="mt-2.5 flex justify-between gap-1.5">
+          {WEEKDAYS.map(({ n, label }) => (
+            <button
+              key={n}
+              type="button"
+              onClick={() => toggleWeekday(n)}
+              aria-pressed={weekdays.includes(n)}
+              className={[
+                'flex h-9 flex-1 items-center justify-center rounded-glam text-[13px] font-bold transition-colors',
+                weekdays.includes(n) ? 'bg-rose text-white' : 'bg-bg-3 text-text-2',
+              ].join(' ')}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+      {repeatMode !== 'none' && (
+        <p className="mt-2 text-[12px] text-text-3">Se aplicará desde este día en adelante.</p>
+      )}
     </Drawer>
   );
 }

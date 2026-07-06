@@ -3,6 +3,7 @@ import { useAppointmentsStore } from '@/store/useAppointmentsStore';
 import { useBlocksStore } from '@/store/useBlocksStore';
 import { useWorkingHours } from '@/hooks/useWorkingHours';
 import { timeToMinutes, minutesToTime } from '@/utils/dateUtils';
+import { blocksForDate } from '@/utils/blocks';
 import type { Appointment, TimeBlock } from '@/types';
 
 export type TimelineEntry =
@@ -38,7 +39,7 @@ export function useDayTimeline(date: string) {
 
     // Citas y bloqueos ocupan hueco por igual; se mezclan y ordenan por hora de
     // inicio para calcular los huecos libres alrededor de ambos.
-    const dayBlocks = blocks.filter((b) => b.date === date);
+    const dayBlocks = blocksForDate(blocks, date);
     const occupiers: TimelineEntry[] = [
       ...activeAppointments.map((a) => ({
         type: 'appointment' as const,

@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
-import { IconPlus, IconCalendarOff, IconLock } from '@tabler/icons-react';
+import { IconPlus, IconCalendarOff, IconLock, IconRepeat } from '@tabler/icons-react';
 import { useDayTimeline } from '../hooks/useDayTimeline';
+import { recurrenceLabel } from '@/utils/blocks';
 import { useClientsStore } from '@/store/useClientsStore';
 import { useServicesStore } from '@/store/useServicesStore';
 import { useConfigStore } from '@/store/useConfigStore';
@@ -159,8 +160,15 @@ export function Timeline({ date, onSelectAppointment, onSelectBlock, onCreateAtT
                         <div className="break-words text-[14px] font-bold leading-tight text-text-2 [overflow-wrap:anywhere]">
                           {block.reason || 'Bloqueado'}
                         </div>
-                        <div className="mt-0.5 truncate text-[12px] text-text-3">
-                          {minutesToTime(entry.startMin)} - {minutesToTime(entry.endMin)} · {minutesToHM(entry.endMin - entry.startMin)}
+                        <div className="mt-0.5 flex items-center gap-1.5 text-[12px] text-text-3">
+                          <span className="truncate">
+                            {minutesToTime(entry.startMin)} - {minutesToTime(entry.endMin)} · {minutesToHM(entry.endMin - entry.startMin)}
+                          </span>
+                          {block.recurrence && block.recurrence.length > 0 && (
+                            <span className="flex shrink-0 items-center gap-0.5 font-bold text-rose">
+                              <IconRepeat size={12} /> {recurrenceLabel(block.recurrence)}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </button>

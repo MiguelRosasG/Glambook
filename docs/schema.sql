@@ -134,6 +134,9 @@ create table public.blocks (
   start_time text   not null,               -- HH:MM
   end_time   text   not null,               -- HH:MM
   reason     text   not null default '',
+  -- Repetición semanal: null = puntual (solo `date`); array de días de la semana
+  -- (0=Dom..6=Sáb, como getDay()) = se repite esos días desde `date` en adelante.
+  recurrence jsonb,
   created_at bigint not null,
   constraint blk_id_len       check (char_length(id) between 1 and 64),
   constraint blk_date_format  check (date ~ '^\d{4}-\d{2}-\d{2}$'),
@@ -141,6 +144,7 @@ create table public.blocks (
   constraint blk_end_format   check (end_time ~ '^([01]\d|2[0-3]):[0-5]\d$'),
   constraint blk_range        check (end_time > start_time),
   constraint blk_reason_len   check (char_length(reason) <= 500),
+  constraint blk_recurrence   check (recurrence is null or jsonb_typeof(recurrence) = 'array'),
   constraint blocks_user_id_id_key unique (user_id, id)
 );
 create index idx_blocks_user on public.blocks(user_id);

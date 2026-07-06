@@ -16,6 +16,7 @@ function rowToBlock(row: BlockRow): TimeBlock {
     start: row.start_time,
     end: row.end_time,
     reason: row.reason || '',
+    recurrence: row.recurrence ?? null,
     createdAt: row.created_at || Date.now(),
   };
 }
@@ -27,6 +28,7 @@ function blockToRow(b: TimeBlock): BlockRow {
     start_time: b.start,
     end_time: b.end,
     reason: b.reason || '',
+    recurrence: b.recurrence ?? null,
     created_at: b.createdAt,
   };
 }

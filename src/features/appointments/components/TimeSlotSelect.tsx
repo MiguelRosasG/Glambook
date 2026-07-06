@@ -3,6 +3,7 @@ import { useWorkingHours } from '@/hooks/useWorkingHours';
 import { useAppointmentsStore } from '@/store/useAppointmentsStore';
 import { useBlocksStore } from '@/store/useBlocksStore';
 import { timeToMinutes } from '@/utils/dateUtils';
+import { blocksForDate } from '@/utils/blocks';
 
 interface TimeSlotSelectProps {
   date: string;
@@ -31,7 +32,7 @@ export function TimeSlotSelect({ date, value, duration, onChange, excludeAppoint
   const activeOthers = dayAppointments.filter(
     (a) => a.id !== excludeAppointmentId && a.status !== 'cancelled' && a.status !== 'noshow',
   );
-  const dayBlocks = blocks.filter((b) => b.date === date);
+  const dayBlocks = blocksForDate(blocks, date);
 
   // Una franja queda bloqueada si solapa con otra cita activa o con un bloqueo.
   const busyRanges: { start: number; end: number }[] = [

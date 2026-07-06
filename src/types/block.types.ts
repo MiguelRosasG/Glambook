@@ -6,7 +6,10 @@
  */
 export interface TimeBlock {
   id: string;
-  /** Fecha del bloqueo, formato YYYY-MM-DD */
+  /**
+   * Fecha del bloqueo (YYYY-MM-DD). En un bloqueo puntual (recurrence null) es el
+   * día concreto. En uno recurrente, la fecha DESDE la que aplica.
+   */
   date: string;
   /** Hora de inicio, formato HH:MM */
   start: string;
@@ -14,6 +17,12 @@ export interface TimeBlock {
   end: string;
   /** Motivo libre del bloqueo (p. ej. "Comida"). */
   reason: string;
+  /**
+   * Repetición semanal. `null` = puntual (solo el día `date`). Un array de días
+   * (0=Dom .. 6=Sáb, como Date.getDay()) = se repite esos días desde `date` en
+   * adelante. "Cada día" se guarda como [0,1,2,3,4,5,6].
+   */
+  recurrence: number[] | null;
   createdAt: number;
 }
 
@@ -30,5 +39,7 @@ export interface BlockRow {
   start_time: string;
   end_time: string;
   reason: string;
+  /** Repetición semanal (ver TimeBlock.recurrence). Columna jsonb, null = puntual. */
+  recurrence: number[] | null;
   created_at: number;
 }

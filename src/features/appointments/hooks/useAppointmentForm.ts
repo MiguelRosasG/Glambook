@@ -7,6 +7,7 @@ import { useConfigStore } from '@/store/useConfigStore';
 import { validateAppointmentForm } from '@/utils/validators';
 import { toast } from '@/store/useToastStore';
 import { todayStr, timeToMinutes } from '@/utils/dateUtils';
+import { blocksForDate } from '@/utils/blocks';
 
 interface UseAppointmentFormOptions {
   /** Si se pasa, el formulario edita esta cita. Si no, crea una nueva. */
@@ -79,7 +80,7 @@ export function useAppointmentForm({ editingAppointment, initialDate, initialTim
             a.status !== 'noshow',
         )
         .map((a) => ({ start: timeToMinutes(a.time), end: timeToMinutes(a.time) + (a.duration || 60) })),
-      ...blocks.filter((b) => b.date === date).map((b) => ({ start: timeToMinutes(b.start), end: timeToMinutes(b.end) })),
+      ...blocksForDate(blocks, date).map((b) => ({ start: timeToMinutes(b.start), end: timeToMinutes(b.end) })),
     ];
     if (busyRanges.some((r) => startMin < r.end && endMin > r.start)) {
       toast('No cabe: ese servicio se solapa con otra cita o bloqueo', 'error');

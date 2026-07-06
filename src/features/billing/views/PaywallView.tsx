@@ -64,14 +64,14 @@ export default function PaywallView() {
       <div className="mx-auto w-full max-w-[340px]">
         <div className="mb-10 flex flex-col items-center text-center">
           <AppLogo />
-          <h1 className="mt-4 text-[23px] font-extrabold tracking-tight text-text">Glambook</h1>
-          <p className="mt-2 text-[13.5px] leading-relaxed text-text-3">{reason}</p>
+          <h1 className="mt-4 text-[24px] font-extrabold tracking-tight text-text">Glambook</h1>
+          <p className="mt-2 text-[14px] leading-relaxed text-text-3">{reason}</p>
         </div>
 
         <div className="mb-6 rounded-glam border-[1.5px] border-bg-4 bg-bg-2 p-5 text-center">
           <p className="text-[12px] font-bold uppercase tracking-wide text-text-2">Plan</p>
           <p className="mt-1 text-[26px] font-extrabold text-text">{PRICE_LABEL}</p>
-          <p className="mt-1 text-[12.5px] text-text-3">Sin comisiones por cita. Cancela cuando quieras.</p>
+          <p className="mt-1 text-[12px] text-text-3">Sin comisiones por cita. Cancela cuando quieras.</p>
           <p className="mt-2.5 text-[12px] text-text-3">
             Tus clientas, citas y datos siguen a salvo en tu cuenta: al suscribirte lo recuperas todo tal
             como estaba.

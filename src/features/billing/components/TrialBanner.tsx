@@ -70,13 +70,13 @@ export function TrialBanner() {
       ].join(' ')}
     >
       {urgent ? <IconAlertTriangle size={16} /> : <IconSparkles size={16} />}
-      <span className="min-w-0 flex-1 truncate text-[12.5px] font-bold">{label}</span>
+      <span className="min-w-0 flex-1 truncate text-[12px] font-bold">{label}</span>
       <button
         type="button"
         onClick={handleSubscribe}
         disabled={busy}
         className={[
-          'shrink-0 rounded-full px-3 py-1 text-[11.5px] font-bold text-white transition-opacity disabled:opacity-60',
+          'shrink-0 rounded-full px-3 py-1 text-[12px] font-bold text-white transition-opacity disabled:opacity-60',
           urgent ? 'bg-red' : 'bg-rose',
         ].join(' ')}
       >

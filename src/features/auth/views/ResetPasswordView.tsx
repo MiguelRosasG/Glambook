@@ -62,7 +62,7 @@ export default function ResetPasswordView() {
       <div className="mx-auto w-full max-w-[340px]">
         <div className="mb-10 flex flex-col items-center text-center">
           <AppLogo icon={<IconLockOpen size={30} stroke={1.75} />} />
-          <h1 className="mt-4 text-[23px] font-extrabold tracking-tight text-text">Contraseña nueva</h1>
+          <h1 className="mt-4 text-[24px] font-extrabold tracking-tight text-text">Contraseña nueva</h1>
           <p className="mt-1.5 text-[13px] text-text-3">Elige una contraseña para tu cuenta</p>
         </div>
 

@@ -29,7 +29,7 @@ export function RevenueChart({ months }: RevenueChartProps) {
             const pct = (m.revenue / max) * 100;
             return (
               <div key={m.monthKey} className="flex flex-1 flex-col items-center">
-                <span className="mb-1 h-3.5 text-[9px] font-bold tabular-nums text-text-2">
+                <span className="mb-1 h-3.5 text-[10px] font-bold tabular-nums text-text-2">
                   {m.revenue > 0 ? formatCurrency(m.revenue, currency) : ''}
                 </span>
                 <div className="flex w-full flex-1 items-end">

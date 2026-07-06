@@ -463,7 +463,7 @@ export default function SettingsView() {
               trailing={
                 <span
                   className={[
-                    'shrink-0 rounded-full px-3 py-1 text-[11.5px] font-bold text-white',
+                    'shrink-0 rounded-full px-3 py-1 text-[12px] font-bold text-white',
                     billingBusy ? 'opacity-60' : '',
                     billing.action === 'portal' && subStatus === 'active' ? 'bg-bg-4 !text-text-2' : 'bg-rose',
                   ].join(' ')}

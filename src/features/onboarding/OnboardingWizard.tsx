@@ -108,8 +108,8 @@ export default function OnboardingWizard({ onDone }: OnboardingWizardProps) {
         {step === 'business' && (
           <div className="flex flex-1 flex-col">
             <StepHeader step={1} onBack={() => setStep('welcome')} />
-            <h2 className="text-[21px] font-extrabold tracking-tight text-text">¿Cómo se llama tu negocio?</h2>
-            <p className="mt-1.5 text-[13.5px] text-text-3">Aparecerá en la cabecera de la app. Podrás cambiarlo luego.</p>
+            <h2 className="text-[22px] font-extrabold tracking-tight text-text">¿Cómo se llama tu negocio?</h2>
+            <p className="mt-1.5 text-[14px] text-text-3">Aparecerá en la cabecera de la app. Podrás cambiarlo luego.</p>
 
             <div className="mt-6">
               <Input
@@ -132,8 +132,8 @@ export default function OnboardingWizard({ onDone }: OnboardingWizardProps) {
         {step === 'services' && (
           <div className="flex flex-1 flex-col">
             <StepHeader step={2} onBack={() => setStep('business')} />
-            <h2 className="text-[21px] font-extrabold tracking-tight text-text">Tus servicios</h2>
-            <p className="mt-1.5 text-[13.5px] text-text-3">
+            <h2 className="text-[22px] font-extrabold tracking-tight text-text">Tus servicios</h2>
+            <p className="mt-1.5 text-[14px] text-text-3">
               Añade los que ofreces (corte, manicura...). Podrás añadir más o editarlos cuando quieras.
             </p>
 

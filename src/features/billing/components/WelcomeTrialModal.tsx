@@ -70,7 +70,7 @@ export function WelcomeTrialModal() {
           <h2 className="mt-4 text-[20px] font-extrabold tracking-tight text-text">
             ¡Bienvenida a Glambook!
           </h2>
-          <p className="mt-2 text-[13.5px] leading-relaxed text-text-3">
+          <p className="mt-2 text-[14px] leading-relaxed text-text-3">
             Tienes <span className="font-bold text-text">{daysLeft} días de prueba gratis</span> con
             todo incluido. Cuando termine, sigue por <span className="font-bold text-text">9,99 EUR/mes</span>.
           </p>

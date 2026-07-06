@@ -71,7 +71,7 @@ export function Drawer({ open, onClose, title, children, footer, behind }: Drawe
       >
         <div className="mx-auto mt-2.5 h-1.5 w-9 rounded-full bg-border-2" />
         <div className="flex items-center justify-between border-b border-border px-5 py-4">
-          <span className="font-display text-[17px] font-bold text-text">{title}</span>
+          <span className="font-display text-[18px] font-bold text-text">{title}</span>
           <button
             onClick={onClose}
             className="flex h-8 w-8 items-center justify-center rounded-full text-text-2 hover:bg-bg-3"

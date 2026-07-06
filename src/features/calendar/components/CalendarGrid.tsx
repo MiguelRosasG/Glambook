@@ -23,7 +23,7 @@ export function CalendarGrid({ selectedDate, onSelectDate }: CalendarGridProps) 
         <button onClick={goPrevMonth} className="flex h-8 w-8 items-center justify-center rounded-full border border-border text-text-2">
           <IconChevronLeft size={17} />
         </button>
-        <span className="font-display text-[17px] font-bold text-text">{monthLabel}</span>
+        <span className="font-display text-[18px] font-bold text-text">{monthLabel}</span>
         <button onClick={goNextMonth} className="flex h-8 w-8 items-center justify-center rounded-full border border-border text-text-2">
           <IconChevronRight size={17} />
         </button>

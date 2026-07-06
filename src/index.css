@@ -15,6 +15,14 @@
 @import 'tailwindcss';
 
 /*
+ * ESCALA TIPOGRÁFICA (usar solo estos tamaños; no inventar valores sueltos).
+ * Textos:   10 (micro) · 11 (caption) · 12 (label) · 13 (body-sm) · 14 (body) · 15 (input) · 16
+ * Títulos:  18 (título) · 20 · 22 (heading) · 24 (heading-lg) · 26 · 30 (display)
+ * Se aplican como utilidades arbitrarias, p. ej. `text-[13px]`. Al añadir texto
+ * nuevo, elige el escalón más cercano de esta lista en vez de un px a medida.
+ */
+
+/*
  * Design tokens de GlamBook, migrados 1:1 desde la PWA original
  * (ver glambook-final/index.html, bloque :root). Se exponen como
  * tema de Tailwind v4 (@theme), así pueden usarse con clases

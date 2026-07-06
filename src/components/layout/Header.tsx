@@ -40,7 +40,7 @@ export function Header({ title, actions, onBack }: HeaderProps) {
         </button>
       ) : (
         <div>
-          <h1 className="font-display text-[19px] font-bold leading-tight text-text">{title ?? businessName}</h1>
+          <h1 className="font-display text-[18px] font-bold leading-tight text-text">{title ?? businessName}</h1>
           <p className="mt-1 text-[12px] text-text-3">{todayLongLabel()}</p>
         </div>
       )}

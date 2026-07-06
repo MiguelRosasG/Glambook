@@ -153,7 +153,7 @@ export default function LoginView() {
       <div className="mx-auto w-full max-w-[340px]">
         <div className="mb-11 flex flex-col items-center text-center">
           <AppLogo />
-          <h1 className="mt-4 text-[23px] font-extrabold tracking-tight text-text">Glambook</h1>
+          <h1 className="mt-4 text-[24px] font-extrabold tracking-tight text-text">Glambook</h1>
           <p className="mt-1.5 text-[13px] text-text-3">
             {isSignin ? 'Inicia sesión para continuar' : 'Crea tu cuenta'}
           </p>
@@ -212,7 +212,7 @@ export default function LoginView() {
               type="button"
               onClick={handleForgotPassword}
               disabled={busy}
-              className="mt-3 w-full text-center text-[12.5px] text-text-3 transition-colors hover:text-text disabled:opacity-50"
+              className="mt-3 w-full text-center text-[12px] text-text-3 transition-colors hover:text-text disabled:opacity-50"
             >
               ¿Has olvidado tu contraseña?
             </button>
@@ -249,7 +249,7 @@ export default function LoginView() {
         {/* Consentimiento legal: cubre email/contraseña y Google (ambos crean
             cuenta). Se muestra siempre; los enlaces se activan al publicar los
             documentos y rellenar LEGAL_URLS. */}
-        <p className="mt-6 text-center text-[11.5px] leading-relaxed text-text-3">
+        <p className="mt-6 text-center text-[12px] leading-relaxed text-text-3">
           Al continuar aceptas los <LegalWord label="Términos" url={LEGAL_URLS.terms} /> y la{' '}
           <LegalWord label="Política de Privacidad" url={LEGAL_URLS.privacy} />.
         </p>

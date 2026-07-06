@@ -16,7 +16,7 @@ interface AvatarProps {
 const SIZE_CLASSES: Record<AvatarSize, string> = {
   sm: 'h-9 w-9 text-[13px]',
   md: 'h-11 w-11 text-[15px]',
-  lg: 'h-14 w-14 text-[19px]',
+  lg: 'h-14 w-14 text-[18px]',
 };
 
 /** Avatar circular con iniciales, replicando .avatar de la PWA original. */

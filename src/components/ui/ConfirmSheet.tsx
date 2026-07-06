@@ -77,7 +77,7 @@ export function ConfirmSheet(): ReactNode {
         {options && (
           <>
             <div className="px-6 pb-2 pt-5">
-              <h3 className="mb-1.5 text-[17px] font-bold text-text">{options.title}</h3>
+              <h3 className="mb-1.5 text-[18px] font-bold text-text">{options.title}</h3>
               <p className="whitespace-pre-line text-[14px] leading-relaxed text-text-2">{options.message}</p>
             </div>
             <div className="flex flex-col gap-2 px-5 pt-4">

@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Glambook — Tu agenda, sin comisiones</title>
+  <meta name="description" content="La agenda para profesionales de la belleza: citas, clientas y recordatorios por WhatsApp. Rápida, funciona sin conexión y sin comisiones por cita. 14 días gratis." />
+  <meta name="theme-color" content="#c9687a" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <meta property="og:title" content="Glambook — Tu agenda, sin comisiones" />
+  <meta property="og:description" content="Citas, clientas y recordatorios por WhatsApp. Sin comisiones por cita. 14 días gratis." />
+  <meta property="og:type" content="website" />
+  <style>
+    :root {
+      --bg: #faf9f7; --bg2: #ffffff; --bg3: #f3f1ee;
+      --text: #1a1814; --text2: #6b6560; --text3: #a09890;
+      --rose: #c9687a; --rose-dark: #a84d61; --rose-dim: #fdf0f2;
+      --green: #5a9478; --border: rgba(0,0,0,.08);
+      --radius: 18px;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+
+    /* Header */
+    header { padding: 20px 0; }
+    header .wrap { display: flex; align-items: center; justify-content: space-between; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 19px; }
+    .brand img { width: 36px; height: 36px; border-radius: 9px; }
+
+    /* Hero */
+    .hero { padding: 56px 0 64px; text-align: center; }
+    .hero h1 {
+      font-size: clamp(30px, 6vw, 46px); font-weight: 800; letter-spacing: -0.02em; line-height: 1.15;
+    }
+    .hero h1 em { font-style: normal; color: var(--rose); }
+    .hero p.sub { margin: 18px auto 0; max-width: 560px; font-size: 17px; color: var(--text2); }
+    .cta {
+      display: inline-block; margin-top: 30px; padding: 15px 34px; border-radius: 999px;
+      background: linear-gradient(135deg, var(--rose), var(--rose-dark));
+      color: #fff; font-weight: 800; font-size: 16px; text-decoration: none;
+      box-shadow: 0 8px 32px rgba(201,104,122,.35); transition: transform .15s;
+    }
+    .cta:active { transform: scale(.98); }
+    .hero .note { margin-top: 12px; font-size: 13px; color: var(--text3); }
+
+    /* Features */
+    .features { padding: 8px 0 56px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 24px; box-shadow: 0 2px 16px rgba(0,0,0,.05);
+    }
+    .card .ico {
+      width: 42px; height: 42px; border-radius: 12px; background: var(--rose-dim);
+      display: flex; align-items: center; justify-content: center; font-size: 20px; margin-bottom: 14px;
+    }
+    .card h3 { font-size: 16px; font-weight: 800; margin-bottom: 6px; }
+    .card p { font-size: 14px; color: var(--text2); }
+
+    /* Precio */
+    .pricing { padding: 24px 0 72px; text-align: center; }
+    .price-card {
+      max-width: 380px; margin: 0 auto; background: var(--bg2); border: 1.5px solid var(--border);
+      border-radius: 24px; padding: 36px 28px; box-shadow: 0 8px 40px rgba(0,0,0,.08);
+    }
+    .price-card .tag { font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--text3); }
+    .price-card .price { font-size: 44px; font-weight: 800; margin: 8px 0 2px; }
+    .price-card .price span { font-size: 17px; color: var(--text2); font-weight: 600; }
+    .price-card ul { list-style: none; margin: 20px 0 24px; text-align: left; }
+    .price-card li { padding: 7px 0; font-size: 14.5px; color: var(--text2); }
+    .price-card li::before { content: '✓  '; color: var(--green); font-weight: 800; }
+
+    /* Footer */
+    footer { border-top: 1px solid var(--border); padding: 28px 0 40px; }
+    footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; }
+    footer p, footer a { font-size: 13px; color: var(--text3); }
+    footer a { text-decoration: none; }
+    footer a:hover { color: var(--text); text-decoration: underline; }
+    footer nav { display: flex; gap: 20px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="brand"><img src="icon-192.png" alt="" /> Glambook</div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="wrap">
+      <h1>Tu agenda, tus clientas,<br /><em>sin comisiones por cita</em></h1>
+      <p class="sub">
+        La app de gestión para profesionales de la belleza: citas, clientas y recordatorios
+        por WhatsApp en segundos. Rápida, sencilla y funciona incluso sin conexión.
+      </p>
+      <!-- TODO: al publicar en Google Play, sustituir por el enlace real de la ficha. -->
+      <a class="cta" href="#descargar">Próximamente en Google Play</a>
+      <p class="note">14 días de prueba gratis · Sin permanencia · Cancela cuando quieras</p>
+    </div>
+  </section>
+
+  <section class="features">
+    <div class="wrap">
+      <div class="grid">
+        <div class="card">
+          <div class="ico">📅</div>
+          <h3>Agenda clara y rápida</h3>
+          <p>Tu día de un vistazo: citas, huecos libres y bloqueos (comida, recados) que se repiten solos.</p>
+        </div>
+        <div class="card">
+          <div class="ico">💬</div>
+          <h3>Recordatorios por WhatsApp</h3>
+          <p>Recordatorio de cita, felicitación de cumpleaños y mensajes para recuperar clientas, con un toque. Sin costes ocultos.</p>
+        </div>
+        <div class="card">
+          <div class="ico">👩</div>
+          <h3>Tus clientas, tuyas</h3>
+          <p>Ficha con historial, preferencias y cuánto lleva sin venir. Tus datos son tuyos: expórtalos cuando quieras.</p>
+        </div>
+        <div class="card">
+          <div class="ico">📈</div>
+          <h3>Tu dinero, controlado</h3>
+          <p>Lo previsto hoy, ingresos del mes, ocupación y tus mejores servicios y clientas.</p>
+        </div>
+        <div class="card">
+          <div class="ico">📶</div>
+          <h3>Funciona sin conexión</h3>
+          <p>Abre la agenda aunque no haya cobertura. Todo se sincroniza solo al volver la conexión.</p>
+        </div>
+        <div class="card">
+          <div class="ico">🔒</div>
+          <h3>Datos protegidos</h3>
+          <p>Tu información viaja cifrada y solo tú puedes acceder a ella. Copias de seguridad en un toque.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="pricing" id="descargar">
+    <div class="wrap">
+      <div class="price-card">
+        <div class="tag">Un plan, sin sorpresas</div>
+        <div class="price">9,99 € <span>/ mes</span></div>
+        <ul>
+          <li>Citas y clientas ilimitadas</li>
+          <li>Recordatorios por WhatsApp sin coste</li>
+          <li>Sin comisiones por cita ni por cobro</li>
+          <li>14 días de prueba gratis, sin tarjeta</li>
+          <li>Cancela cuando quieras</li>
+        </ul>
+        <a class="cta" href="#">Próximamente en Google Play</a>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap">
+      <p>© 2026 Glambook</p>
+      <nav>
+        <a href="privacidad.html">Política de privacidad</a>
+        <a href="terminos.html">Términos de servicio</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

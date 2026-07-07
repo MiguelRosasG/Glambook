@@ -6,20 +6,26 @@ Lo que queda es sobre todo trámite. Agrupado por bloques.
 
 ## 🚀 Bloque 1 — Publicar en Google Play (sin cobro todavía)
 
+- [x] **Icono de Glambook** — HECHO (07-07-2026). "G" geométrica sobre degradado
+      rosa: PWA (`public/icon-*.png`), mipmaps Android (todas las densidades +
+      adaptativos) y splash nativo regenerados con `@capacitor/assets`. Fuente:
+      `scripts/make-icon.mjs` (regenerar con `node scripts/make-icon.mjs` +
+      `npx @capacitor/assets generate --android --iconBackgroundColor "#c9687a"`).
+      El icono 1024 para la ficha de Play está en `resources/icon.png`.
+- [x] **Landing page** — HECHA (borrador en `/landing`): portada + privacidad +
+      términos en HTML, con README de despliegue (Vercel/Netlify/GitHub Pages).
+- [x] **Textos de la ficha de Play** — HECHOS en `docs/PLAY_STORE_FICHA.md`:
+      nombre, descripciones, guion de capturas, clasificación y Data Safety.
+- [ ] **Publicar la landing**: rellenar los `[corchetes]` de
+      `landing/privacidad.html` y `landing/terminos.html`, desplegar (ver
+      `landing/README.md`) y pegar las 2 URLs en `src/config/legal.ts`
+      (`LEGAL_URLS`) → `npm run build` + `npx cap sync android`.
 - [ ] **Firmar el APK/AAB** en Android Studio con una **keystore de release**.
       GUARDAR la keystore con copia de seguridad: si se pierde, no se puede volver
       a actualizar la app en Play nunca.
-- [ ] **Legales**: rellenar los `[corchetes]` de `docs/legal/POLITICA_DE_PRIVACIDAD.md`
-      y `TERMINOS_DE_SERVICIO.md`, publicarlos en una URL pública (GitHub Pages,
-      dominio propio o Google Sites) y pegar las 2 URLs en `src/config/legal.ts`
-      (`LEGAL_URLS`). Luego `npm run build` + `npx cap sync android`. Al pegarlas,
-      los enlaces del registro y la sección Legal de Ajustes se activan solos.
 - [ ] **Google Play Console**: cuenta de desarrollador (pago único 25 USD).
-- [ ] **Ficha de la tienda**: descripción, capturas, categoría, público objetivo,
-      cuestionario de **clasificación de contenido**.
-- [ ] **Data Safety** (Seguridad de los datos): declarar datos recogidos (email,
-      datos de clientas), cifrado en tránsito y opción de borrado. Pegar URL de
-      privacidad.
+- [ ] **Ficha de la tienda**: pegar los textos de `PLAY_STORE_FICHA.md`, hacer
+      las capturas (guion en ese doc) y completar clasificación + Data Safety.
 - [ ] **Login con Google en producción**: pantalla de consentimiento con nombre
       "Glambook" + logo; valorar la verificación de Google (quita el aviso "app no
       verificada").
@@ -43,6 +49,12 @@ Lo que queda es sobre todo trámite. Agrupado por bloques.
       nombre del negocio → servicios → listo) en `src/features/onboarding/`. Se
       muestra solo en el primer arranque (sin servicios y sin haberlo completado),
       guarda en los stores al terminar y marca `dataKeys.onboardingDone()`.
+- [x] **Bloqueos recurrentes** — HECHO (07-07-2026). Repetición "cada día" o por
+      días de la semana; migración `005_recurring_blocks.sql` PENDIENTE de
+      ejecutar en int y prod.
+- [x] **Export ingresos para gestoría** — HECHO (07-07-2026). Tarjeta "Para tu
+      gestoría" en Estadísticas: CSV del trimestre (citas completadas + total,
+      separador ';' para Excel-ES).
 - [ ] **Plan anual** en Stripe (reduce bajas, adelanta caja).
 - [ ] **Notificación nocturna** de resumen del día siguiente (crea hábito).
 - [ ] Errores de validación en línea por campo (hoy salen como toast).

@@ -1,5 +1,5 @@
 import { useStatsData } from '../hooks/useStatsData';
-import { TopList, CancellationStats, MonthComparisonCard, OccupancyCard, RevenueChart } from '../components';
+import { TopList, CancellationStats, MonthComparisonCard, OccupancyCard, RevenueChart, RevenueExportCard } from '../components';
 import { useConfigStore } from '@/store/useConfigStore';
 import { formatCurrency } from '@/utils/formatters';
 
@@ -55,6 +55,8 @@ export default function StatsView() {
           rawValue: c.revenue,
         }))}
       />
+
+      <RevenueExportCard />
     </div>
   );
 }

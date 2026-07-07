@@ -1,4 +1,4 @@
-import type { Appointment, Client, Service } from '@/types';
+import type { Appointment, Client, Employee, Service } from '@/types';
 import { saveOrShareFile } from '@/utils/fileExport';
 
 /**
@@ -59,9 +59,11 @@ export async function exportQuarterRevenue(opts: {
   appointments: Appointment[];
   clients: Client[];
   services: Service[];
+  /** Si el negocio tiene equipo, se añade la columna "Profesional" al CSV. */
+  employees?: Employee[];
   currency: string;
 }): Promise<number> {
-  const { quarter, appointments, clients, services, currency } = opts;
+  const { quarter, appointments, clients, services, employees = [], currency } = opts;
 
   const rows = appointments
     .filter((a) => a.status === 'completed' && a.date >= quarter.from && a.date <= quarter.to)
@@ -71,13 +73,33 @@ export async function exportQuarterRevenue(opts: {
 
   const clientName = (id: string) => clients.find((c) => c.id === id)?.name ?? 'Clienta eliminada';
   const serviceName = (id: string) => services.find((s) => s.id === id)?.name ?? '—';
+  const employeeName = (id: string | null) =>
+    id ? employees.find((e) => e.id === id)?.name ?? 'Eliminada' : '';
 
-  const header = ['Fecha', 'Hora', 'Clienta', 'Servicio', `Importe (${currency})`];
+  // La columna Profesional solo se incluye si el negocio tiene equipo, para no
+  // cambiar el formato del archivo a quien trabaja sola.
+  const withEmployees = employees.length > 0;
+
+  const header = [
+    'Fecha',
+    'Hora',
+    'Clienta',
+    'Servicio',
+    ...(withEmployees ? ['Profesional'] : []),
+    `Importe (${currency})`,
+  ];
   const body = rows.map((a) =>
-    [a.date, a.time, clientName(a.clientId), serviceName(a.serviceId), money(a.price)].map(escapeCsv),
+    [
+      a.date,
+      a.time,
+      clientName(a.clientId),
+      serviceName(a.serviceId),
+      ...(withEmployees ? [employeeName(a.employeeId)] : []),
+      money(a.price),
+    ].map(escapeCsv),
   );
   const total = rows.reduce((sum, a) => sum + (a.price || 0), 0);
-  const totalRow = ['TOTAL', '', '', `${rows.length} citas`, money(total)].map(escapeCsv);
+  const totalRow = ['TOTAL', '', '', `${rows.length} citas`, ...(withEmployees ? [''] : []), money(total)].map(escapeCsv);
 
   const csv = [header.map(escapeCsv), ...body, totalRow].map((cols) => cols.join(';')).join('\r\n');
 

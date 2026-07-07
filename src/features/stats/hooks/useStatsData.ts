@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useAppointmentsStore } from '@/store/useAppointmentsStore';
 import { useClientsStore } from '@/store/useClientsStore';
 import { useServicesStore } from '@/store/useServicesStore';
+import { useEmployeesStore } from '@/store/useEmployeesStore';
 import { useConfigStore } from '@/store/useConfigStore';
 import { useWorkingHours } from '@/hooks/useWorkingHours';
 import { dateToStr } from '@/utils/dateUtils';
@@ -28,6 +29,14 @@ export interface ClientStat {
   revenue: number;
 }
 
+export interface EmployeeStat {
+  employeeId: string;
+  name: string;
+  color: string;
+  count: number;
+  revenue: number;
+}
+
 export interface MonthComparison {
   currentRevenue: number;
   currentCount: number;
@@ -50,6 +59,7 @@ export function useStatsData() {
   const appointments = useAppointmentsStore((s) => s.appointments);
   const clients = useClientsStore((s) => s.clients);
   const services = useServicesStore((s) => s.services);
+  const employees = useEmployeesStore((s) => s.employees);
   const workingHours = useConfigStore((s) => s.config.workingHours);
   const { totalOpenMinutes } = useWorkingHours();
 
@@ -115,6 +125,36 @@ export function useStatsData() {
       .sort((a, b) => b.revenue - a.revenue)
       .slice(0, 5);
 
+    // Ingresos por profesional (mes en curso), para comisiones y reparto.
+    // Solo si el negocio tiene equipo; las citas sin asignar se agrupan aparte.
+    const monthKeyNow = dateToStr(now).slice(0, 7);
+    const employeeMap = new Map<string, { count: number; revenue: number }>();
+    if (employees.length > 0) {
+      completedAppointments
+        .filter((a) => a.date.startsWith(monthKeyNow))
+        .forEach((a) => {
+          const key = a.employeeId ?? '';
+          const entry = employeeMap.get(key) ?? { count: 0, revenue: 0 };
+          entry.count += 1;
+          entry.revenue += a.price || 0;
+          employeeMap.set(key, entry);
+        });
+    }
+    const employeeStats: EmployeeStat[] = Array.from(employeeMap.entries())
+      .map(([employeeId, data]) => {
+        if (!employeeId) {
+          return { employeeId: '', name: 'Sin asignar', color: '#9ca3af', ...data };
+        }
+        const employee = employees.find((e) => e.id === employeeId);
+        return {
+          employeeId,
+          name: employee?.name ?? 'Profesional eliminada',
+          color: employee?.color ?? '#9ca3af',
+          ...data,
+        };
+      })
+      .sort((a, b) => b.revenue - a.revenue);
+
     const cancelledCount = appointments.filter((a) => a.status === 'cancelled').length;
     const noshowCount = appointments.filter((a) => a.status === 'noshow').length;
 
@@ -140,6 +180,7 @@ export function useStatsData() {
       monthComparison,
       topServices,
       topClients,
+      employeeStats,
       cancelledCount,
       noshowCount,
       occupancyPct,
@@ -148,5 +189,5 @@ export function useStatsData() {
     };
     // totalOpenMinutes se recrea en cada render; dependemos de workingHours (estable).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [appointments, clients, services, workingHours]);
+  }, [appointments, clients, services, employees, workingHours]);
 }

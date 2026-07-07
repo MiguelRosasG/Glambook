@@ -3,7 +3,7 @@
  * Ver services/syncQueueService.ts para la lógica.
  */
 
-export type SyncTable = 'clients' | 'services' | 'appointments' | 'blocks' | 'config';
+export type SyncTable = 'clients' | 'services' | 'employees' | 'appointments' | 'blocks' | 'config';
 export type SyncOperationType = 'upsert' | 'delete';
 
 export interface SyncOperation {

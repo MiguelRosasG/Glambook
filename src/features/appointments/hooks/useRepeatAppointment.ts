@@ -50,6 +50,7 @@ export function useRepeatAppointment(sourceAppointment: Appointment | null, onCr
     const { conflict } = createAppointment({
       clientId: sourceAppointment.clientId,
       serviceId: sourceAppointment.serviceId,
+      employeeId: sourceAppointment.employeeId,
       date,
       time,
       status,

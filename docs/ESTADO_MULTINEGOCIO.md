@@ -2,6 +2,49 @@
 
 Léeme primero al retomar en otro chat: resume dónde estamos y qué falta.
 
+## Equipo / profesionales (07-07-2026): CÓDIGO HECHO, falta ejecutar 006 en int y prod
+
+Nivel A del multi-empleado (profesionales como RECURSO, sin login propio; el
+Nivel B con cuentas y permisos por empleado queda para el futuro, junto con el
+cobro por asiento):
+
+- **Ajustes → Equipo**: alta/edición/borrado de profesionales (nombre, color,
+  activa). Al borrar avisa de las citas futuras asignadas (no las toca: el id
+  queda colgando y la UI deja de mostrarla, mismo patrón que servicios).
+- **Citas y bloqueos con profesional**: selector "Profesional" en el formulario
+  de cita y "Para quién" en el de bloqueo (solo aparecen si hay equipo).
+  `employee_id` null = sin asignar = ocupa a TODO el negocio (un negocio sin
+  equipo se comporta exactamente como antes).
+- **Solapes POR profesional**: dos citas a la misma hora con distinta
+  profesional son válidas. Regla central en `src/utils/employees.ts`
+  (`occupiesSameAgenda`); aplicada en el formulario, TimeSlotSelect, el store y
+  el formulario de bloqueo.
+- **Agenda filtrable**: chips "Todas | ..." bajo el DayStrip (patrón app móvil
+  de Fresha). El filtro afecta al timeline (huecos libres DE esa profesional),
+  al contador de citas, a "Cancelar día" (solo las suyas) y prerellena la
+  profesional al crear cita/bloqueo. Filtro en memoria (useUIStore), no persiste.
+- **Estadísticas**: "Ingresos del mes por profesional" (para comisiones), solo
+  visible con equipo. El export de gestoría añade columna "Profesional" solo si
+  hay equipo (si no, formato idéntico al de siempre).
+- **Sync/backup**: tabla `employees` con el trato tolerante de `blocks` (si no
+  existe aún, no pisa lo local); incluida en cola offline, restaurar copia y
+  reemplazo en nube.
+
+**PASO MANUAL PENDIENTE**: ejecutar `docs/migrations/006_employees.sql` en el
+SQL Editor de Supabase, primero en **int** y luego en **prod**, ANTES de usar
+esta versión de la app (la app envía `employee_id` en cada upsert de cita y
+bloqueo; sin la columna, esos upserts fallan y se quedan encolados hasta que la
+migración exista). `docs/schema.sql` ya está actualizado para BBDD nuevas.
+
+### Siguiente proyecto acordado: vista de escritorio (web en pantalla grande)
+
+Decidido con la dueña (07-07-2026): rediseñar la EXPERIENCIA de pantalla grande
+(PC/tablet) dentro de ESTE MISMO repo. Diseño nuevo pensado para escritorio
+(sidebar, agenda en columnas por profesional tipo Fresha, formularios en modal),
+manteniendo la marca. Reglas innegociables: una sola app (nada de segundo
+codebase), reutilizar stores/servicios/sync/tipos tal cual, y CERO cambios en
+la experiencia móvil (todo aditivo, por breakpoints; el APK debe salir idéntico).
+
 ## Endurecimiento pre-lanzamiento (05-07-2026): CÓDIGO HECHO + DESPLEGADO EN PROD
 
 **Actualización 06-07-2026 — prod endurecido y probado.** Estado de los pasos

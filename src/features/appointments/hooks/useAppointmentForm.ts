@@ -8,6 +8,7 @@ import { validateAppointmentForm } from '@/utils/validators';
 import { toast } from '@/store/useToastStore';
 import { todayStr, timeToMinutes } from '@/utils/dateUtils';
 import { blocksForDate } from '@/utils/blocks';
+import { occupiesSameAgenda } from '@/utils/employees';
 
 interface UseAppointmentFormOptions {
   /** Si se pasa, el formulario edita esta cita. Si no, crea una nueva. */
@@ -15,6 +16,8 @@ interface UseAppointmentFormOptions {
   /** Fecha y hora prerellenadas al crear (ej. desde un hueco libre del timeline). */
   initialDate?: string;
   initialTime?: string;
+  /** Profesional prerellenada al crear (ej. el filtro activo de la agenda). */
+  initialEmployeeId?: string | null;
   onSaved?: () => void;
 }
 
@@ -24,7 +27,7 @@ interface UseAppointmentFormOptions {
  * notas y etiquetas. Equivalente a saveAppt() + todo el manejo de variables
  * sueltas que había en el index.html original.
  */
-export function useAppointmentForm({ editingAppointment, initialDate, initialTime, onSaved }: UseAppointmentFormOptions) {
+export function useAppointmentForm({ editingAppointment, initialDate, initialTime, initialEmployeeId, onSaved }: UseAppointmentFormOptions) {
   const createAppointment = useAppointmentsStore((s) => s.createAppointment);
   const updateAppointment = useAppointmentsStore((s) => s.updateAppointment);
   const appointments = useAppointmentsStore((s) => s.appointments);
@@ -34,6 +37,9 @@ export function useAppointmentForm({ editingAppointment, initialDate, initialTim
 
   const [clientId, setClientId] = useState(editingAppointment?.clientId ?? '');
   const [serviceId, setServiceId] = useState(editingAppointment?.serviceId ?? '');
+  // '' = sin asignar (se traduce a null al guardar). Al editar manda la cita;
+  // al crear, el filtro de profesional activo en la agenda (si lo hay).
+  const [employeeId, setEmployeeId] = useState(editingAppointment?.employeeId ?? initialEmployeeId ?? '');
   const [date, setDate] = useState(editingAppointment?.date ?? initialDate ?? todayStr());
   const [time, setTime] = useState(editingAppointment?.time ?? initialTime ?? '');
   const [status, setStatus] = useState<AppointmentStatus>(editingAppointment?.status ?? 'confirmed');
@@ -67,7 +73,9 @@ export function useAppointmentForm({ editingAppointment, initialDate, initialTim
 
     // La cita no debe solaparse por DURACIÓN con otra cita activa ni con un
     // bloqueo: el hueco puede ser de 15 min pero el servicio durar más. El
-    // conflicto por hora exacta del store no cubre esto.
+    // conflicto por hora exacta del store no cubre esto. Solo compiten las
+    // ocupaciones que comparten agenda (misma profesional o sin asignar).
+    const savedEmployeeId = employeeId || null;
     const startMin = timeToMinutes(time);
     const endMin = startMin + duration;
     const busyRanges = [
@@ -77,10 +85,13 @@ export function useAppointmentForm({ editingAppointment, initialDate, initialTim
             a.date === date &&
             a.id !== editingAppointment?.id &&
             a.status !== 'cancelled' &&
-            a.status !== 'noshow',
+            a.status !== 'noshow' &&
+            occupiesSameAgenda(a.employeeId, savedEmployeeId),
         )
         .map((a) => ({ start: timeToMinutes(a.time), end: timeToMinutes(a.time) + (a.duration || 60) })),
-      ...blocksForDate(blocks, date).map((b) => ({ start: timeToMinutes(b.start), end: timeToMinutes(b.end) })),
+      ...blocksForDate(blocks, date)
+        .filter((b) => occupiesSameAgenda(b.employeeId, savedEmployeeId))
+        .map((b) => ({ start: timeToMinutes(b.start), end: timeToMinutes(b.end) })),
     ];
     if (busyRanges.some((r) => startMin < r.end && endMin > r.start)) {
       toast('No cabe: ese servicio se solapa con otra cita o bloqueo', 'error');
@@ -92,6 +103,7 @@ export function useAppointmentForm({ editingAppointment, initialDate, initialTim
         id: editingAppointment.id,
         clientId,
         serviceId,
+        employeeId: savedEmployeeId,
         date,
         time,
         status,
@@ -109,6 +121,7 @@ export function useAppointmentForm({ editingAppointment, initialDate, initialTim
       const { conflict } = createAppointment({
         clientId,
         serviceId,
+        employeeId: savedEmployeeId,
         date,
         time,
         status,
@@ -132,6 +145,7 @@ export function useAppointmentForm({ editingAppointment, initialDate, initialTim
   return {
     clientId,
     serviceId,
+    employeeId,
     date,
     time,
     status,
@@ -140,6 +154,7 @@ export function useAppointmentForm({ editingAppointment, initialDate, initialTim
     duration,
     notes,
     currency,
+    setEmployeeId,
     setDate,
     setTime,
     setStatus,

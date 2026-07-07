@@ -1,5 +1,5 @@
 import { dataKeys } from '@/config/storageKeys';
-import type { Client, Service, Appointment, TimeBlock, BusinessConfig } from '@/types';
+import type { Client, Service, Employee, Appointment, TimeBlock, BusinessConfig } from '@/types';
 import { DEFAULT_CONFIG } from '@/types';
 
 /**
@@ -13,13 +13,14 @@ import { DEFAULT_CONFIG } from '@/types';
 export interface LocalDB {
   clients: Client[];
   services: Service[];
+  employees: Employee[];
   appointments: Appointment[];
   blocks: TimeBlock[];
   config: BusinessConfig;
 }
 
 function emptyDB(): LocalDB {
-  return { clients: [], services: [], appointments: [], blocks: [], config: DEFAULT_CONFIG };
+  return { clients: [], services: [], employees: [], appointments: [], blocks: [], config: DEFAULT_CONFIG };
 }
 
 /**
@@ -36,6 +37,7 @@ function normalizeDB(parsed: Partial<LocalDB>): LocalDB {
   return {
     clients: parsed.clients ?? [],
     services: parsed.services ?? [],
+    employees: parsed.employees ?? [],
     appointments: (parsed.appointments ?? []).filter(isUsableAppointment),
     blocks: parsed.blocks ?? [],
     config: { ...DEFAULT_CONFIG, ...parsed.config },
@@ -44,7 +46,13 @@ function normalizeDB(parsed: Partial<LocalDB>): LocalDB {
 
 /** True si la DB tiene algún dato de negocio (no solo la config por defecto). */
 function hasData(db: LocalDB): boolean {
-  return db.clients.length > 0 || db.services.length > 0 || db.appointments.length > 0 || db.blocks.length > 0;
+  return (
+    db.clients.length > 0 ||
+    db.services.length > 0 ||
+    db.employees.length > 0 ||
+    db.appointments.length > 0 ||
+    db.blocks.length > 0
+  );
 }
 
 /**

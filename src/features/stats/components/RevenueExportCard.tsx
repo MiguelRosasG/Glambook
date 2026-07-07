@@ -4,6 +4,7 @@ import { Button, SelectMenu } from '@/components/ui';
 import { useAppointmentsStore } from '@/store/useAppointmentsStore';
 import { useClientsStore } from '@/store/useClientsStore';
 import { useServicesStore } from '@/store/useServicesStore';
+import { useEmployeesStore } from '@/store/useEmployeesStore';
 import { useConfigStore } from '@/store/useConfigStore';
 import { toast } from '@/store/useToastStore';
 import { lastQuarters, exportQuarterRevenue } from '../services/revenueExport';
@@ -17,6 +18,7 @@ export function RevenueExportCard() {
   const appointments = useAppointmentsStore((s) => s.appointments);
   const clients = useClientsStore((s) => s.clients);
   const services = useServicesStore((s) => s.services);
+  const employees = useEmployeesStore((s) => s.employees);
   const currency = useConfigStore((s) => s.config.currency);
 
   const quarters = useMemo(() => lastQuarters(8), []);
@@ -29,7 +31,7 @@ export function RevenueExportCard() {
     if (!quarter) return;
     setBusy(true);
     try {
-      const count = await exportQuarterRevenue({ quarter, appointments, clients, services, currency });
+      const count = await exportQuarterRevenue({ quarter, appointments, clients, services, employees, currency });
       if (count === 0) toast('Ese trimestre no tiene citas completadas', 'info');
       else toast(`Ingresos de ${quarter.label.split(' (')[0]} exportados 📄`, 'success');
     } catch (e) {

@@ -9,6 +9,7 @@ import { STATUSES_REQUIRING_REASON } from '@/types';
 import { sbUpsert, sbDelete, sbSelectAll } from './supabaseRest';
 import { enqueueOperation } from './syncQueueService';
 import { todayStr } from '@/utils/dateUtils';
+import { occupiesSameAgenda } from '@/utils/employees';
 
 /**
  * Servicio de Citas. Mismo patrón que clientsService.ts, con la lógica
@@ -22,6 +23,7 @@ function rowToAppointment(row: AppointmentRow): Appointment {
     id: row.id,
     clientId: row.client_id,
     serviceId: row.service_id,
+    employeeId: row.employee_id ?? null,
     date: row.date,
     time: row.time,
     status: row.status || 'confirmed',
@@ -40,6 +42,7 @@ function appointmentToRow(a: Appointment): AppointmentRow {
     id: a.id,
     client_id: a.clientId,
     service_id: a.serviceId,
+    employee_id: a.employeeId ?? null,
     date: a.date,
     time: a.time,
     status: a.status || 'confirmed',
@@ -140,12 +143,15 @@ export function applyAppointmentUpdate(existing: Appointment, update: UpdateAppo
 /**
  * Comprueba si crear/mover una cita a esta fecha+hora chocaría con otra cita
  * ya existente (excluyendo canceladas/noshow y la propia cita si se está editando).
+ * Solo compiten las citas que comparten agenda: misma profesional, o cualquiera
+ * de las dos sin asignar (ver occupiesSameAgenda).
  */
 export function findConflictingAppointment(
   appointments: Appointment[],
   date: string,
   time: string,
   excludeId?: string,
+  employeeId?: string | null,
 ): Appointment | undefined {
   return appointments.find(
     (a) =>
@@ -153,6 +159,7 @@ export function findConflictingAppointment(
       a.time === time &&
       a.status !== 'cancelled' &&
       a.status !== 'noshow' &&
-      a.id !== excludeId,
+      a.id !== excludeId &&
+      occupiesSameAgenda(a.employeeId, employeeId),
   );
 }

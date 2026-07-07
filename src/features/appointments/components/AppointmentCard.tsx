@@ -2,10 +2,12 @@ import { IconClock, IconCircleCheckFilled } from '@tabler/icons-react';
 import type { Appointment, AppointmentStatus } from '@/types';
 import { useClientsStore } from '@/store/useClientsStore';
 import { useServicesStore } from '@/store/useServicesStore';
+import { useEmployeesStore } from '@/store/useEmployeesStore';
 import { useConfigStore } from '@/store/useConfigStore';
 import { Avatar } from '@/components/ui';
 import { minutesToHM, fmtTimeLabel } from '@/utils/dateUtils';
 import { formatCurrency } from '@/utils/formatters';
+import { employeeShortName } from '@/utils/employees';
 
 const STATUS_BORDER: Record<AppointmentStatus, string> = {
   confirmed: 'border-l-green',
@@ -45,6 +47,7 @@ interface AppointmentCardProps {
 export function AppointmentCard({ appointment, showDate = false, onClick }: AppointmentCardProps) {
   const client = useClientsStore((s) => s.getClient(appointment.clientId));
   const service = useServicesStore((s) => s.getService(appointment.serviceId));
+  const employee = useEmployeesStore((s) => (appointment.employeeId ? s.getEmployee(appointment.employeeId) : undefined));
   const currency = useConfigStore((s) => s.config.currency);
 
   return (
@@ -65,9 +68,17 @@ export function AppointmentCard({ appointment, showDate = false, onClick }: Appo
           )}
         </div>
         <div className="mt-0.5 flex items-center gap-1 text-[12px] text-text-3">
-          <IconClock size={12} />
-          {showDate ? `${fmtTimeLabel(appointment.date)} · ` : ''}
-          {appointment.time} · {service?.name ?? 'Servicio eliminado'} · {minutesToHM(appointment.duration)}
+          <IconClock size={12} className="shrink-0" />
+          <span className="truncate">
+            {showDate ? `${fmtTimeLabel(appointment.date)} · ` : ''}
+            {appointment.time} · {service?.name ?? 'Servicio eliminado'} · {minutesToHM(appointment.duration)}
+          </span>
+          {employee && (
+            <span className="flex shrink-0 items-center gap-1 font-bold" style={{ color: employee.color }}>
+              <span className="h-2 w-2 rounded-full" style={{ background: employee.color }} />
+              {employeeShortName(employee.name)}
+            </span>
+          )}
         </div>
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1">

@@ -6,5 +6,7 @@ export * from './WorkingHoursDrawer';
 export * from './WorkingHoursEditor';
 export * from './ServiceListItem';
 export * from './ServiceFormDrawer';
+export * from './EmployeeListItem';
+export * from './EmployeeFormDrawer';
 export * from './ThemeSelector';
 export * from './MessageTemplatesDrawer';

@@ -9,6 +9,14 @@ interface UIState {
   /** Fecha actualmente seleccionada en la Agenda (YYYY-MM-DD). */
   selectedDate: string;
   setSelectedDate: (date: string) => void;
+  /**
+   * Filtro de profesional de la Agenda: null = todo el equipo; un id = solo su
+   * agenda (más lo sin asignar, que ocupa a todas). Vive en memoria a propósito:
+   * al reabrir la app se vuelve a "Todas" y no puede quedar apuntando a una
+   * profesional ya eliminada.
+   */
+  agendaEmployeeFilter: string | null;
+  setAgendaEmployeeFilter: (employeeId: string | null) => void;
 }
 
 function loadStoredTheme(): ThemeMode {
@@ -38,4 +46,7 @@ export const useUIStore = create<UIState>((set) => ({
 
   selectedDate: todayStr(),
   setSelectedDate: (date) => set({ selectedDate: date }),
+
+  agendaEmployeeFilter: null,
+  setAgendaEmployeeFilter: (employeeId) => set({ agendaEmployeeFilter: employeeId }),
 }));

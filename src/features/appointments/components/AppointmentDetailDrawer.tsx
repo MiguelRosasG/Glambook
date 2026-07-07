@@ -3,6 +3,7 @@ import { Drawer, Button, Avatar, confirmAction } from '@/components/ui';
 import { APPOINTMENT_STATUS_LABEL, APPOINTMENT_STATUS_BADGE } from './AppointmentCard';
 import { useClientsStore } from '@/store/useClientsStore';
 import { useServicesStore } from '@/store/useServicesStore';
+import { useEmployeesStore } from '@/store/useEmployeesStore';
 import { useAppointmentsStore } from '@/store/useAppointmentsStore';
 import { useConfigStore } from '@/store/useConfigStore';
 import { formatCurrency } from '@/utils/formatters';
@@ -32,6 +33,7 @@ const STATUS_DOT_COLOR: Record<string, string> = {
 export function AppointmentDetailDrawer({ open, appointment, onClose, onEdit, onRepeat }: AppointmentDetailDrawerProps) {
   const getClient = useClientsStore((s) => s.getClient);
   const getService = useServicesStore((s) => s.getService);
+  const getEmployee = useEmployeesStore((s) => s.getEmployee);
   const removeAppointment = useAppointmentsStore((s) => s.removeAppointment);
   const updateAppointment = useAppointmentsStore((s) => s.updateAppointment);
   const markReminderSent = useAppointmentsStore((s) => s.markReminderSent);
@@ -43,6 +45,7 @@ export function AppointmentDetailDrawer({ open, appointment, onClose, onEdit, on
   const currentAppointment = appointment;
   const client = getClient(currentAppointment.clientId);
   const service = getService(currentAppointment.serviceId);
+  const employee = currentAppointment.employeeId ? getEmployee(currentAppointment.employeeId) : undefined;
   const isActive = currentAppointment.status === 'confirmed' || currentAppointment.status === 'pending';
 
   function handleDelete() {
@@ -132,6 +135,15 @@ export function AppointmentDetailDrawer({ open, appointment, onClose, onEdit, on
         <DetailField label="Precio" value={formatCurrency(appointment.price, currency)} />
         <DetailField label="Fecha" value={fmtDate(appointment.date)} />
         <DetailField label="Hora" value={`${appointment.time} (${minutesToHM(appointment.duration)})`} />
+        {appointment.employeeId && (
+          <div>
+            <div className="text-[11px] font-bold uppercase tracking-wide text-text-3">Profesional</div>
+            <div className="mt-0.5 flex items-center gap-1.5 text-[14px] font-semibold text-text">
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: employee?.color ?? 'var(--color-text-3)' }} />
+              {employee?.name ?? 'Profesional eliminada'}
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="mb-4">

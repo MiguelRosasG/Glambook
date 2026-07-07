@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { IconPlus, IconCalendarX, IconCalendarMonth, IconChevronDown } from '@tabler/icons-react';
 import { DayStrip } from '../components/DayStrip';
 import { Timeline } from '../components/Timeline';
+import { EmployeeFilterChips } from '../components/EmployeeFilterChips';
 import {
   AppointmentFormDrawer,
   AppointmentDetailDrawer,
@@ -14,8 +15,10 @@ import { AddChoiceSheet } from '../components/AddChoiceSheet';
 import { useUIStore } from '@/store/useUIStore';
 import { useAppointmentsStore } from '@/store/useAppointmentsStore';
 import { useClientsStore } from '@/store/useClientsStore';
+import { useEmployeesStore } from '@/store/useEmployeesStore';
 import { useFabStore } from '@/store/useFabStore';
 import { dateLabel, todayStr } from '@/utils/dateUtils';
+import { occupiesSameAgenda } from '@/utils/employees';
 import { toast } from '@/store/useToastStore';
 import { confirmAction, Drawer } from '@/components/ui';
 import type { Appointment, TimeBlock } from '@/types';
@@ -34,10 +37,21 @@ export default function AgendaView() {
   const updateAppointment = useAppointmentsStore((s) => s.updateAppointment);
   const [searchParams] = useSearchParams();
   const getClient = useClientsStore((s) => s.getClient);
+  const employees = useEmployeesStore((s) => s.employees);
+  const rawEmployeeFilter = useUIStore((s) => s.agendaEmployeeFilter);
+  const setAgendaEmployeeFilter = useUIStore((s) => s.setAgendaEmployeeFilter);
+
+  // Filtro efectivo: si la profesional filtrada se elimina o se desactiva, se
+  // vuelve a "Todas" en vez de dejar la agenda apuntando a un fantasma.
+  const employeeFilter =
+    rawEmployeeFilter && employees.some((e) => e.id === rawEmployeeFilter && e.active) ? rawEmployeeFilter : null;
 
   const dayAppointments = useMemo(
-    () => appointments.filter((a) => a.date === selectedDate).sort((a, b) => a.time.localeCompare(b.time)),
-    [appointments, selectedDate],
+    () =>
+      appointments
+        .filter((a) => a.date === selectedDate && (!employeeFilter || occupiesSameAgenda(a.employeeId, employeeFilter)))
+        .sort((a, b) => a.time.localeCompare(b.time)),
+    [appointments, selectedDate, employeeFilter],
   );
 
   const [activeDrawer, setActiveDrawer] = useState<DrawerKind>(null);
@@ -132,13 +146,17 @@ export default function AgendaView() {
   }
 
   function handleCancelDay() {
+    // Con filtro de profesional activo solo se cancelan SUS citas del día.
     const activeAppointments = dayAppointments.filter((a) => a.status === 'confirmed' || a.status === 'pending');
     if (activeAppointments.length === 0) return;
 
     const names = activeAppointments.map((a) => getClient(a.clientId)?.name ?? 'Clienta').join(', ');
+    const filteredEmployee = employeeFilter ? employees.find((e) => e.id === employeeFilter) : undefined;
 
     confirmAction({
-      title: `¿Cancelar citas de ${dateLabel(selectedDate)}?`,
+      title: filteredEmployee
+        ? `¿Cancelar las citas de ${filteredEmployee.name} de ${dateLabel(selectedDate)}?`
+        : `¿Cancelar citas de ${dateLabel(selectedDate)}?`,
       message: `${names}\n\nSe marcarán como "Reagendar" para que no se te olvide darles nuevo día.`,
       confirmLabel: 'Sí, cancelar',
       confirmStyle: 'danger',
@@ -156,6 +174,8 @@ export default function AgendaView() {
   return (
     <div className="flex flex-col gap-3 overflow-x-hidden pb-6 pt-3">
       <DayStrip />
+
+      <EmployeeFilterChips value={employeeFilter} onChange={setAgendaEmployeeFilter} />
 
       <div className="flex items-start justify-between px-5">
         <button onClick={() => setMonthPickerOpen(true)} className="flex min-w-0 flex-col items-start gap-1 text-left" aria-label="Ir a una fecha">
@@ -188,18 +208,20 @@ export default function AgendaView() {
 
       <Timeline
         date={selectedDate}
+        employeeFilter={employeeFilter}
         onSelectAppointment={handleSelectAppointment}
         onSelectBlock={handleSelectBlock}
         onCreateAtTime={openChoice}
       />
 
       <AppointmentFormDrawer
-        key={`${activeAppointment?.id ?? 'new'}-${prefilledTime ?? ''}`}
+        key={`${activeAppointment?.id ?? 'new'}-${prefilledTime ?? ''}-${employeeFilter ?? ''}`}
         open={activeDrawer === 'form'}
         onClose={closeDrawer}
         editingAppointment={activeAppointment}
         initialDate={selectedDate}
         initialTime={prefilledTime}
+        initialEmployeeId={employeeFilter}
       />
 
       <AppointmentDetailDrawer
@@ -225,6 +247,7 @@ export default function AgendaView() {
         date={selectedDate}
         editingBlock={editingBlock}
         initialStart={blockInitialStart}
+        initialEmployeeId={employeeFilter}
       />
 
       <Drawer open={monthPickerOpen} onClose={() => setMonthPickerOpen(false)} title="Ir a una fecha">

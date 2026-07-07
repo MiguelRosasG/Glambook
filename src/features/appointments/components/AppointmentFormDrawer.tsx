@@ -6,6 +6,7 @@ import { StatusReasonPicker } from './StatusReasonPicker';
 import { ClientFormDrawer } from '@/features/clients/components';
 import { useAppointmentForm } from '../hooks/useAppointmentForm';
 import { useServicesStore } from '@/store/useServicesStore';
+import { useEmployeesStore } from '@/store/useEmployeesStore';
 import { useWorkingHours } from '@/hooks/useWorkingHours';
 import type { Appointment, AppointmentStatus } from '@/types';
 
@@ -15,6 +16,8 @@ interface AppointmentFormDrawerProps {
   editingAppointment?: Appointment | null;
   initialDate?: string;
   initialTime?: string;
+  /** Profesional prerellenada al crear (ej. el filtro activo de la agenda). */
+  initialEmployeeId?: string | null;
 }
 
 const STATUS_OPTIONS: { value: AppointmentStatus; label: string }[] = [
@@ -26,9 +29,10 @@ const STATUS_OPTIONS: { value: AppointmentStatus; label: string }[] = [
 ];
 
 /** Drawer de creación/edición de cita. Composición de ClientSearchInput + TimeSlotSelect + StatusReasonPicker. */
-export function AppointmentFormDrawer({ open, onClose, editingAppointment, initialDate, initialTime }: AppointmentFormDrawerProps) {
+export function AppointmentFormDrawer({ open, onClose, editingAppointment, initialDate, initialTime, initialEmployeeId }: AppointmentFormDrawerProps) {
   const allServices = useServicesStore((s) => s.services);
   const services = allServices.filter((s) => s.active);
+  const allEmployees = useEmployeesStore((s) => s.employees);
   const { isDateAllowed } = useWorkingHours();
 
   // null = cerrado; un string (puede ser vacío) = abierto con ese nombre prerellenado.
@@ -38,8 +42,18 @@ export function AppointmentFormDrawer({ open, onClose, editingAppointment, initi
     editingAppointment,
     initialDate,
     initialTime,
+    initialEmployeeId,
     onSaved: onClose,
   });
+
+  // El selector de profesional solo aparece si el negocio tiene equipo. Se
+  // incluyen las inactivas solo si la cita editada ya la tenía asignada (para
+  // no "perderla" al abrir el formulario).
+  const selectableEmployees = allEmployees.filter((e) => e.active || e.id === form.employeeId);
+  const employeeOptions = [
+    { value: '', label: 'Sin asignar' },
+    ...selectableEmployees.map((e) => ({ value: e.id, label: e.name })),
+  ];
 
   // "Pendiente" ya no se ofrece para citas nuevas, pero si editas una cita
   // antigua que estaba en pendiente, mantenemos la opción para no cambiársela.
@@ -92,6 +106,15 @@ export function AppointmentFormDrawer({ open, onClose, editingAppointment, initi
         placeholder="— Selecciona servicio —"
       />
 
+      {selectableEmployees.length > 0 && (
+        <SelectMenu
+          label="Profesional"
+          value={form.employeeId}
+          onChange={form.setEmployeeId}
+          options={employeeOptions}
+        />
+      )}
+
       <div className="mb-3.5 grid grid-cols-2 gap-3 [&>div]:mb-0">
         <DateField label="Fecha" value={form.date} onChange={form.setDate} isDateDisabled={(d) => !isDateAllowed(d)} />
         <TimeSlotSelect
@@ -100,6 +123,7 @@ export function AppointmentFormDrawer({ open, onClose, editingAppointment, initi
           duration={form.duration}
           onChange={form.setTime}
           excludeAppointmentId={editingAppointment?.id}
+          employeeId={form.employeeId}
         />
       </div>
 

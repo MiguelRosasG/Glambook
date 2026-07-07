@@ -22,6 +22,7 @@ import { sbUpsert, sbDelete, isPermanentDbError } from './supabaseRest';
 const REQUIRED_COLUMNS: Record<string, string[]> = {
   appointments: ['id', 'client_id', 'date', 'time'],
   blocks: ['id', 'date', 'start_time', 'end_time'],
+  employees: ['id', 'name'],
 };
 
 /**
@@ -34,9 +35,9 @@ const REQUIRED_COLUMNS: Record<string, string[]> = {
  * Sin esto, una cola con [upsert cita, upsert cliente] fallaría siempre con
  * 409 / foreign key violation aunque el cliente sí esté en la cola.
  */
-// blocks no tiene FK, así que su prioridad es neutra (0) en ambos sentidos.
-const UPSERT_PRIORITY: Record<string, number> = { clients: 0, services: 0, config: 0, blocks: 0, appointments: 1 };
-const DELETE_PRIORITY: Record<string, number> = { appointments: 0, blocks: 0, clients: 1, services: 1, config: 1 };
+// blocks y employees no tienen FK, así que su prioridad es neutra (0) en ambos sentidos.
+const UPSERT_PRIORITY: Record<string, number> = { clients: 0, services: 0, employees: 0, config: 0, blocks: 0, appointments: 1 };
+const DELETE_PRIORITY: Record<string, number> = { appointments: 0, blocks: 0, employees: 0, clients: 1, services: 1, config: 1 };
 
 function operationPriority(op: SyncOperation): number {
   return op.type === 'delete' ? (DELETE_PRIORITY[op.table] ?? 0) : (UPSERT_PRIORITY[op.table] ?? 0);

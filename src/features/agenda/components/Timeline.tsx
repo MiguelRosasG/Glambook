@@ -4,10 +4,12 @@ import { useDayTimeline } from '../hooks/useDayTimeline';
 import { recurrenceLabel } from '@/utils/blocks';
 import { useClientsStore } from '@/store/useClientsStore';
 import { useServicesStore } from '@/store/useServicesStore';
+import { useEmployeesStore } from '@/store/useEmployeesStore';
 import { useConfigStore } from '@/store/useConfigStore';
 import { Avatar, EmptyState } from '@/components/ui';
 import { minutesToTime, minutesToHM, todayStr } from '@/utils/dateUtils';
 import { formatCurrency } from '@/utils/formatters';
+import { employeeShortName } from '@/utils/employees';
 import type { Appointment, TimeBlock } from '@/types';
 
 const STATUS_BORDER: Record<string, string> = {
@@ -39,6 +41,8 @@ const STATUS_LABEL: Record<string, string> = {
 
 interface TimelineProps {
   date: string;
+  /** Filtro de profesional de la Agenda (null = todo el equipo). */
+  employeeFilter?: string | null;
   onSelectAppointment: (appointment: Appointment) => void;
   onSelectBlock: (block: TimeBlock) => void;
   onCreateAtTime: (time: string) => void;
@@ -60,10 +64,11 @@ function NowIndicator({ minutes }: { minutes: number }) {
   );
 }
 
-export function Timeline({ date, onSelectAppointment, onSelectBlock, onCreateAtTime }: TimelineProps) {
-  const { entries, cancelledAppointments, isDayOpen } = useDayTimeline(date);
+export function Timeline({ date, employeeFilter = null, onSelectAppointment, onSelectBlock, onCreateAtTime }: TimelineProps) {
+  const { entries, cancelledAppointments, isDayOpen } = useDayTimeline(date, employeeFilter);
   const getClient = useClientsStore((s) => s.getClient);
   const getService = useServicesStore((s) => s.getService);
+  const getEmployee = useEmployeesStore((s) => s.getEmployee);
   const currency = useConfigStore((s) => s.config.currency);
 
   const now = new Date();
@@ -134,6 +139,7 @@ export function Timeline({ date, onSelectAppointment, onSelectBlock, onCreateAtT
 
           if (entry.type === 'block') {
             const block = entry.block;
+            const blockEmployee = block.employeeId ? getEmployee(block.employeeId) : undefined;
             return (
               <Fragment key={block.id}>
                 {showNowBefore && nowMinutes !== null && <NowIndicator minutes={nowMinutes} />}
@@ -169,6 +175,12 @@ export function Timeline({ date, onSelectAppointment, onSelectBlock, onCreateAtT
                               <IconRepeat size={12} /> {recurrenceLabel(block.recurrence)}
                             </span>
                           )}
+                          {blockEmployee && (
+                            <span className="flex shrink-0 items-center gap-1 font-bold" style={{ color: blockEmployee.color }}>
+                              <span className="h-2 w-2 rounded-full" style={{ background: blockEmployee.color }} />
+                              {employeeShortName(blockEmployee.name)}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </button>
@@ -181,6 +193,7 @@ export function Timeline({ date, onSelectAppointment, onSelectBlock, onCreateAtT
           const { appointment } = entry;
           const client = getClient(appointment.clientId);
           const service = getService(appointment.serviceId);
+          const employee = appointment.employeeId ? getEmployee(appointment.employeeId) : undefined;
 
           return (
             <Fragment key={appointment.id}>
@@ -205,8 +218,16 @@ export function Timeline({ date, onSelectAppointment, onSelectBlock, onCreateAtT
                       <div className="break-words text-[14px] font-bold leading-tight text-text [overflow-wrap:anywhere]">
                         {client?.name ?? 'Cliente eliminado'}
                       </div>
-                      <div className="mt-0.5 truncate text-[12px] text-text-3">
-                        {service?.name ?? '—'} · {minutesToHM(appointment.duration)}
+                      <div className="mt-0.5 flex items-center gap-1.5 text-[12px] text-text-3">
+                        <span className="truncate">
+                          {service?.name ?? '—'} · {minutesToHM(appointment.duration)}
+                        </span>
+                        {employee && (
+                          <span className="flex shrink-0 items-center gap-1 font-bold" style={{ color: employee.color }}>
+                            <span className="h-2 w-2 rounded-full" style={{ background: employee.color }} />
+                            {employeeShortName(employee.name)}
+                          </span>
+                        )}
                       </div>
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-1">

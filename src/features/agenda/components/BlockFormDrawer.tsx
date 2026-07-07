@@ -3,9 +3,11 @@ import { IconTrash } from '@tabler/icons-react';
 import { Drawer, Button, Input, SelectMenu, confirmAction, type SelectMenuOption } from '@/components/ui';
 import { useBlocksStore } from '@/store/useBlocksStore';
 import { useAppointmentsStore } from '@/store/useAppointmentsStore';
+import { useEmployeesStore } from '@/store/useEmployeesStore';
 import { useWorkingHours } from '@/hooks/useWorkingHours';
 import { timeToMinutes } from '@/utils/dateUtils';
 import { blocksForDate } from '@/utils/blocks';
+import { occupiesSameAgenda } from '@/utils/employees';
 import { toast } from '@/store/useToastStore';
 import type { TimeBlock } from '@/types';
 
@@ -16,6 +18,8 @@ interface BlockFormDrawerProps {
   editingBlock?: TimeBlock | null;
   /** Hora inicial sugerida al crear (p. ej. el inicio del hueco tocado). */
   initialStart?: string;
+  /** Profesional prerellenada al crear (ej. el filtro activo de la agenda). */
+  initialEmployeeId?: string | null;
 }
 
 const QUICK_REASONS = ['Comida', 'Descanso', 'Médico', 'Recados', 'Personal'];
@@ -33,13 +37,14 @@ type RepeatMode = 'none' | 'daily' | 'custom';
  * no es una cita). Las horas se eligen entre los slots del horario laboral del
  * día; el motivo tiene atajos rápidos y texto libre.
  */
-export function BlockFormDrawer({ open, onClose, date, editingBlock, initialStart }: BlockFormDrawerProps) {
+export function BlockFormDrawer({ open, onClose, date, editingBlock, initialStart, initialEmployeeId }: BlockFormDrawerProps) {
   const addBlock = useBlocksStore((s) => s.addBlock);
   const updateBlock = useBlocksStore((s) => s.updateBlock);
   const removeBlock = useBlocksStore((s) => s.removeBlock);
   const { getAvailableTimeSlots } = useWorkingHours();
   const appointments = useAppointmentsStore((s) => s.appointments);
   const blocks = useBlocksStore((s) => s.blocks);
+  const allEmployees = useEmployeesStore((s) => s.employees);
   const slots = getAvailableTimeSlots(date);
 
   const [start, setStart] = useState('');
@@ -47,18 +52,41 @@ export function BlockFormDrawer({ open, onClose, date, editingBlock, initialStar
   const [reason, setReason] = useState('');
   const [repeatMode, setRepeatMode] = useState<RepeatMode>('none');
   const [weekdays, setWeekdays] = useState<number[]>([]);
+  // '' = bloquea a todo el negocio; un id = solo a esa profesional.
+  const [employeeId, setEmployeeId] = useState('');
 
-  // Franjas ya ocupadas ese día (citas activas + otros bloqueos). Sirven para no
-  // dejar crear ni preseleccionar un bloqueo que pise una cita.
+  // Selector de profesional solo si hay equipo (incluye a la inactiva del
+  // bloqueo editado para no perder su asignación al abrir).
+  const selectableEmployees = allEmployees.filter((e) => e.active || e.id === employeeId);
+  const employeeOptions = [
+    { value: '', label: 'Todo el negocio' },
+    ...selectableEmployees.map((e) => ({ value: e.id, label: e.name })),
+  ];
+
+  // Franjas ya ocupadas ese día, para no dejar crear ni preseleccionar un
+  // bloqueo que las pise. Dos reglas distintas a propósito:
+  // - CITAS de la misma agenda (occupiesSameAgenda): un bloqueo nunca se crea
+  //   encima de una cita a la que afecta; primero se resuelve la cita.
+  // - OTROS BLOQUEOS solo si son del MISMO ámbito exacto (dos generales, o dos
+  //   de la misma profesional): eso evita duplicados. Ámbitos distintos pueden
+  //   convivir: un bloqueo general del negocio puede pisar el personal de María
+  //   (está doblemente no disponible, no es contradicción).
   const busyRanges = useMemo(() => {
+    const forEmployee = employeeId || null;
     const appts = appointments
-      .filter((a) => a.date === date && a.status !== 'cancelled' && a.status !== 'noshow')
+      .filter(
+        (a) =>
+          a.date === date &&
+          a.status !== 'cancelled' &&
+          a.status !== 'noshow' &&
+          occupiesSameAgenda(a.employeeId, forEmployee),
+      )
       .map((a) => ({ start: timeToMinutes(a.time), end: timeToMinutes(a.time) + (a.duration || 60) }));
     const blks = blocksForDate(blocks, date)
-      .filter((b) => b.id !== editingBlock?.id)
+      .filter((b) => b.id !== editingBlock?.id && (b.employeeId ?? null) === forEmployee)
       .map((b) => ({ start: timeToMinutes(b.start), end: timeToMinutes(b.end) }));
     return [...appts, ...blks];
-  }, [appointments, blocks, date, editingBlock]);
+  }, [appointments, blocks, date, editingBlock, employeeId]);
 
   const isFree = (min: number) => !busyRanges.some((r) => min >= r.start && min < r.end);
   const overlapsBusy = (s: number, e: number) => busyRanges.some((r) => s < r.end && e > r.start);
@@ -84,6 +112,7 @@ export function BlockFormDrawer({ open, onClose, date, editingBlock, initialStar
       setStart(editingBlock.start);
       setEnd(editingBlock.end);
       setReason(editingBlock.reason);
+      setEmployeeId(editingBlock.employeeId ?? '');
       const rec = editingBlock.recurrence;
       if (!rec || rec.length === 0) {
         setRepeatMode('none');
@@ -97,6 +126,7 @@ export function BlockFormDrawer({ open, onClose, date, editingBlock, initialStar
       }
       return;
     }
+    setEmployeeId(initialEmployeeId ?? '');
     const freeStarts = slots.slice(0, -1).filter((sl) => isFree(timeToMinutes(sl)));
     const candidate = initialStart && freeStarts.includes(initialStart) ? initialStart : freeStarts[0] ?? '';
     setStart(candidate);
@@ -105,7 +135,7 @@ export function BlockFormDrawer({ open, onClose, date, editingBlock, initialStar
     setRepeatMode('none');
     setWeekdays([]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, editingBlock, initialStart]);
+  }, [open, editingBlock, initialStart, initialEmployeeId]);
 
   const startMin = start ? timeToMinutes(start) : 0;
   const cap = nextBusyStartAfter(startMin);
@@ -152,7 +182,14 @@ export function BlockFormDrawer({ open, onClose, date, editingBlock, initialStar
       repeatMode === 'none' ? null : repeatMode === 'daily' ? [0, 1, 2, 3, 4, 5, 6] : [...weekdays].sort();
     // Al editar un recurrente se conserva su fecha de inicio original; al crear,
     // la fecha del día visto (desde la que empieza a aplicar).
-    const data = { date: editingBlock ? editingBlock.date : date, start, end, reason: reason.trim(), recurrence };
+    const data = {
+      date: editingBlock ? editingBlock.date : date,
+      start,
+      end,
+      reason: reason.trim(),
+      recurrence,
+      employeeId: employeeId || null,
+    };
     if (editingBlock) {
       updateBlock({ id: editingBlock.id, ...data });
       toast('Bloqueo actualizado', 'success');
@@ -200,6 +237,15 @@ export function BlockFormDrawer({ open, onClose, date, editingBlock, initialStar
         </div>
       }
     >
+      {selectableEmployees.length > 0 && (
+        <SelectMenu
+          label="Para quién"
+          value={employeeId}
+          onChange={setEmployeeId}
+          options={employeeOptions}
+        />
+      )}
+
       <div className="mb-3.5 grid grid-cols-2 gap-3 [&>div]:mb-0">
         <SelectMenu
           variant="sheet"

@@ -70,6 +70,10 @@ function isValidService(v: unknown): boolean {
   return isRecord(v) && isStr(v.id) && v.id.length > 0 && isStr(v.name) && isNum(v.duration) && v.duration > 0;
 }
 
+function isValidEmployee(v: unknown): boolean {
+  return isRecord(v) && isStr(v.id) && v.id.length > 0 && isStr(v.name) && v.name.trim().length > 0;
+}
+
 function isValidAppointment(v: unknown): boolean {
   return (
     isRecord(v) &&
@@ -122,8 +126,9 @@ export async function readBackupFile(file: File): Promise<ParsedBackup> {
   const clients = filterValid<LocalDB['clients'][number]>(db.clients, isValidClient);
   const services = filterValid<LocalDB['services'][number]>(db.services, isValidService);
   const appointments = filterValid<LocalDB['appointments'][number]>(db.appointments, isValidAppointment);
-  // Copias antiguas (anteriores a los bloqueos) no traen este campo.
+  // Copias antiguas (anteriores a los bloqueos / al equipo) no traen estos campos.
   const blocks = filterValid<LocalDB['blocks'][number]>(db.blocks ?? [], isValidBlock);
+  const employees = filterValid<LocalDB['employees'][number]>(db.employees ?? [], isValidEmployee);
 
   // Las citas de clientas descartadas quedarían huérfanas (romperían la FK al
   // sincronizar): se descartan también.
@@ -134,6 +139,7 @@ export async function readBackupFile(file: File): Promise<ParsedBackup> {
   const normalized: LocalDB = {
     clients: clients.kept,
     services: services.kept,
+    employees: employees.kept,
     appointments: usableAppointments,
     blocks: blocks.kept,
     config: { ...DEFAULT_CONFIG, ...(isRecord(db.config) ? db.config : {}) },
@@ -146,6 +152,7 @@ export async function readBackupFile(file: File): Promise<ParsedBackup> {
       services: normalized.services.length,
       appointments: normalized.appointments.length,
     },
-    discarded: clients.dropped + services.dropped + appointments.dropped + blocks.dropped + orphaned,
+    discarded:
+      clients.dropped + services.dropped + employees.dropped + appointments.dropped + blocks.dropped + orphaned,
   };
 }

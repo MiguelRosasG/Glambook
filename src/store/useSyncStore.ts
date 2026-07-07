@@ -4,9 +4,11 @@ import { featureFlags } from '@/config/featureFlags';
 import { performFullSync } from '@/services/syncService';
 import { pendingOperationsCount } from '@/services/syncQueueService';
 import { pushBlock } from '@/services/blocksService';
+import { pushEmployee } from '@/services/employeesService';
 import { snapshotLocalDB } from '@/services/localStorageService';
 import { useClientsStore } from './useClientsStore';
 import { useServicesStore } from './useServicesStore';
+import { useEmployeesStore } from './useEmployeesStore';
 import { useAppointmentsStore } from './useAppointmentsStore';
 import { useBlocksStore } from './useBlocksStore';
 import { useConfigStore } from './useConfigStore';
@@ -69,6 +71,15 @@ export const useSyncStore = create<SyncState>((set, get) => ({
         const localOnly = useBlocksStore.getState().blocks.filter((b) => !remoteIds.has(b.id));
         localOnly.forEach((b) => void pushBlock(b));
         useBlocksStore.getState().setBlocks([...remote, ...localOnly]);
+      }
+
+      // Equipo: mismo trato tolerante que los bloqueos (tabla de la migración 006).
+      if (result.employees) {
+        const remote = result.employees;
+        const remoteIds = new Set(remote.map((e) => e.id));
+        const localOnly = useEmployeesStore.getState().employees.filter((e) => !remoteIds.has(e.id));
+        localOnly.forEach((e) => void pushEmployee(e));
+        useEmployeesStore.getState().setEmployees([...remote, ...localOnly]);
       }
 
       // Tras un sync correcto, refrescar la copia "último estado bueno".

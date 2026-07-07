@@ -22,6 +22,7 @@ import { dataKeys } from '@/config/storageKeys';
 import { snapshotLocalDB } from '@/services/localStorageService';
 import { useClientsStore } from '@/store/useClientsStore';
 import { useServicesStore } from '@/store/useServicesStore';
+import { useEmployeesStore } from '@/store/useEmployeesStore';
 import { useAppointmentsStore } from '@/store/useAppointmentsStore';
 import { useBlocksStore } from '@/store/useBlocksStore';
 import { useConfigStore } from '@/store/useConfigStore';
@@ -68,6 +69,7 @@ function AuthenticatedApp() {
     const db = loadInitialDB();
     useClientsStore.getState().setClients(db.clients);
     useServicesStore.getState().setServices(db.services);
+    useEmployeesStore.getState().setEmployees(db.employees);
     useAppointmentsStore.getState().setAppointments(db.appointments);
     useBlocksStore.getState().setBlocks(db.blocks);
     useConfigStore.getState().setConfig(db.config);

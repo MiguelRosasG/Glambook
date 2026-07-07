@@ -27,6 +27,12 @@ export interface Appointment {
   id: string;
   clientId: string;
   serviceId: string;
+  /**
+   * Profesional asignada (id de Employee). null = sin asignar; semánticamente
+   * ocupa a TODO el negocio (bloquea el hueco para todas las profesionales),
+   * así un negocio sin equipo conserva el comportamiento de siempre.
+   */
+  employeeId: string | null;
   /** Fecha de la cita, formato YYYY-MM-DD */
   date: string;
   /** Hora de la cita, formato HH:MM */
@@ -55,6 +61,7 @@ export interface AppointmentRow {
   id: string;
   client_id: string;
   service_id: string;
+  employee_id: string | null;
   date: string;
   time: string;
   status: AppointmentStatus;

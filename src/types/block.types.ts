@@ -23,6 +23,11 @@ export interface TimeBlock {
    * adelante. "Cada día" se guarda como [0,1,2,3,4,5,6].
    */
   recurrence: number[] | null;
+  /**
+   * Profesional a la que bloquea (id de Employee). null = bloquea a TODO el
+   * negocio (comida del local, cierre...); con id, solo ocupa su agenda.
+   */
+  employeeId: string | null;
   createdAt: number;
 }
 
@@ -41,5 +46,6 @@ export interface BlockRow {
   reason: string;
   /** Repetición semanal (ver TimeBlock.recurrence). Columna jsonb, null = puntual. */
   recurrence: number[] | null;
+  employee_id: string | null;
   created_at: number;
 }

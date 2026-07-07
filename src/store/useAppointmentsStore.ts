@@ -19,6 +19,8 @@ interface UpdateAppointmentParams {
   id: string;
   clientId?: string;
   serviceId?: string;
+  /** null = quitar la asignación (sin asignar). undefined = no tocar. */
+  employeeId?: string | null;
   date?: string;
   time?: string;
   status?: AppointmentStatus;
@@ -76,7 +78,7 @@ export const useAppointmentsStore = create<AppointmentsState>((set, get) => ({
       .sort((a, b) => b.date.localeCompare(a.date)),
 
   createAppointment: (input) => {
-    const conflict = findConflictingAppointment(get().appointments, input.date, input.time);
+    const conflict = findConflictingAppointment(get().appointments, input.date, input.time, undefined, input.employeeId);
     if (conflict) return { appointment: null, conflict };
 
     const appointment = buildNewAppointment(input);
@@ -94,11 +96,12 @@ export const useAppointmentsStore = create<AppointmentsState>((set, get) => ({
       return { conflict: null };
     }
 
-    // Si cambia fecha u hora, comprobar conflicto (excluyendo la propia cita)
+    // Si cambia fecha, hora o profesional, comprobar conflicto (excluyendo la propia cita)
     const newDate = params.date ?? existing.date;
     const newTime = params.time ?? existing.time;
-    if (newDate !== existing.date || newTime !== existing.time) {
-      const conflict = findConflictingAppointment(get().appointments, newDate, newTime, existing.id);
+    const newEmployeeId = params.employeeId !== undefined ? params.employeeId : existing.employeeId;
+    if (newDate !== existing.date || newTime !== existing.time || newEmployeeId !== existing.employeeId) {
+      const conflict = findConflictingAppointment(get().appointments, newDate, newTime, existing.id, newEmployeeId);
       if (conflict) return { conflict };
     }
 
@@ -109,6 +112,7 @@ export const useAppointmentsStore = create<AppointmentsState>((set, get) => ({
       id: existing.id,
       clientId: params.clientId,
       serviceId: params.serviceId,
+      employeeId: params.employeeId,
       date: params.date,
       time: params.time,
       status: params.status,

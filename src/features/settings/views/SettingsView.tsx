@@ -17,6 +17,7 @@ import {
   IconTrash,
   IconShieldLock,
   IconFileText,
+  IconUsers,
 } from '@tabler/icons-react';
 import { Capacitor } from '@capacitor/core';
 import { requestNotificationPermission } from '@/services/notificationsService';
@@ -26,6 +27,7 @@ import { featureFlags } from '@/config/featureFlags';
 import { LEGAL_URLS, legalLinksReady } from '@/config/legal';
 import { openExternalUrl } from '@/utils/openUrl';
 import { useServiceManagement } from '../hooks/useServiceManagement';
+import { useEmployeeManagement } from '../hooks/useEmployeeManagement';
 import {
   SettingsSection,
   SettingsGroup,
@@ -34,6 +36,8 @@ import {
   WorkingHoursDrawer,
   ServiceListItem,
   ServiceFormDrawer,
+  EmployeeListItem,
+  EmployeeFormDrawer,
   ThemeSelector,
   MessageTemplatesDrawer,
 } from '../components';
@@ -45,6 +49,7 @@ import { useConfigStore } from '@/store/useConfigStore';
 import { useUIStore } from '@/store/useUIStore';
 import { useClientsStore } from '@/store/useClientsStore';
 import { useServicesStore } from '@/store/useServicesStore';
+import { useEmployeesStore } from '@/store/useEmployeesStore';
 import { useAppointmentsStore } from '@/store/useAppointmentsStore';
 import { useBlocksStore } from '@/store/useBlocksStore';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -81,12 +86,14 @@ function workingHoursSummary(wh: WorkingHours): string {
 /** Vista de Ajustes: negocio, apariencia, recordatorios, datos y servicios. */
 export default function SettingsView() {
   const serviceMgmt = useServiceManagement();
+  const employeeMgmt = useEmployeeManagement();
   const config = useConfigStore((s) => s.config);
   const updateConfig = useConfigStore((s) => s.updateConfig);
   const theme = useUIStore((s) => s.theme);
   const clients = useClientsStore((s) => s.clients);
   const setClients = useClientsStore((s) => s.setClients);
   const setServices = useServicesStore((s) => s.setServices);
+  const setEmployees = useEmployeesStore((s) => s.setEmployees);
   const setAppointments = useAppointmentsStore((s) => s.setAppointments);
   const setBlocks = useBlocksStore((s) => s.setBlocks);
   const setConfig = useConfigStore((s) => s.setConfig);
@@ -157,6 +164,7 @@ export default function SettingsView() {
         // 1. Reemplazar el estado local (UI + localStorage) al instante.
         setClients(db.clients);
         setServices(db.services);
+        setEmployees(db.employees);
         setAppointments(db.appointments);
         setBlocks(db.blocks);
         setConfig(db.config);
@@ -452,6 +460,29 @@ export default function SettingsView() {
         )}
       </SettingsSection>
 
+      <SettingsSection
+        title="Equipo"
+        action={
+          <button onClick={employeeMgmt.openCreateForm} className="flex items-center gap-1 text-[12px] font-bold text-rose">
+            <IconPlus size={14} /> Añadir
+          </button>
+        }
+      >
+        {employeeMgmt.employees.length === 0 ? (
+          <EmptyState
+            icon={<IconUsers size={28} />}
+            title="Trabajas sola"
+            description="Si tienes equipo, añade a cada profesional para asignarle citas y ver su agenda"
+          />
+        ) : (
+          <div className="flex flex-col gap-2">
+            {employeeMgmt.employees.map((employee) => (
+              <EmployeeListItem key={employee.id} employee={employee} onClick={() => employeeMgmt.openEditForm(employee)} />
+            ))}
+          </div>
+        )}
+      </SettingsSection>
+
       {featureFlags.billingEnabled && (
         <SettingsSection title="Suscripción">
           <SettingsGroup>
@@ -530,6 +561,13 @@ export default function SettingsView() {
         onClose={serviceMgmt.closeForm}
         onSave={serviceMgmt.save}
         onDelete={serviceMgmt.deleteService}
+      />
+      <EmployeeFormDrawer
+        open={employeeMgmt.formOpen}
+        editingEmployee={employeeMgmt.editingEmployee}
+        onClose={employeeMgmt.closeForm}
+        onSave={employeeMgmt.save}
+        onDelete={employeeMgmt.deleteEmployee}
       />
     </div>
   );

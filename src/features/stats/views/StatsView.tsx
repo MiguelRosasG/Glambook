@@ -10,6 +10,7 @@ export default function StatsView() {
     monthComparison,
     topServices,
     topClients,
+    employeeStats,
     cancelledCount,
     noshowCount,
     occupancyPct,
@@ -31,6 +32,21 @@ export default function StatsView() {
       <RevenueChart months={months} />
 
       <CancellationStats cancelledCount={cancelledCount} noshowCount={noshowCount} />
+
+      {/* Solo negocios con equipo: ingresos del mes por profesional (comisiones). */}
+      {employeeStats.length > 0 && (
+        <TopList
+          title="Ingresos del mes por profesional"
+          emptyText="Aún no hay citas completadas este mes"
+          items={employeeStats.map((e) => ({
+            id: e.employeeId || 'unassigned',
+            name: e.name,
+            color: e.color,
+            valueLabel: `${formatCurrency(e.revenue, currency)} · ${e.count} cita${e.count !== 1 ? 's' : ''}`,
+            rawValue: e.revenue,
+          }))}
+        />
+      )}
 
       <TopList
         title="Top servicios"

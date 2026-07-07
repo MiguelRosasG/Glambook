@@ -4,6 +4,7 @@ import { useAppointmentsStore } from '@/store/useAppointmentsStore';
 import { useBlocksStore } from '@/store/useBlocksStore';
 import { timeToMinutes } from '@/utils/dateUtils';
 import { blocksForDate } from '@/utils/blocks';
+import { occupiesSameAgenda } from '@/utils/employees';
 
 interface TimeSlotSelectProps {
   date: string;
@@ -12,13 +13,16 @@ interface TimeSlotSelectProps {
   onChange: (time: string) => void;
   /** Id de la cita que se está editando, para no marcarla como conflicto contra sí misma. */
   excludeAppointmentId?: string;
+  /** Profesional de la cita ('' o null = sin asignar). Solo bloquean su agenda. */
+  employeeId?: string | null;
 }
 
 /**
  * Selector de hora que deshabilita automáticamente los horarios que
- * causarían solapamiento con otra cita ya existente ese día.
+ * causarían solapamiento con otra cita ya existente ese día (de la misma
+ * agenda: la de la profesional elegida, o todas si está sin asignar).
  */
-export function TimeSlotSelect({ date, value, duration, onChange, excludeAppointmentId }: TimeSlotSelectProps) {
+export function TimeSlotSelect({ date, value, duration, onChange, excludeAppointmentId, employeeId }: TimeSlotSelectProps) {
   const { getAvailableTimeSlots, isDateAllowed } = useWorkingHours();
   const appointments = useAppointmentsStore((s) => s.appointments);
   const blocks = useBlocksStore((s) => s.blocks);
@@ -28,11 +32,16 @@ export function TimeSlotSelect({ date, value, duration, onChange, excludeAppoint
     return <SelectMenu variant="sheet" label="Hora" value="" onChange={() => {}} options={[]} placeholder="Día cerrado" disabled />;
   }
 
+  const forEmployee = employeeId || null;
   const slots = getAvailableTimeSlots(date);
   const activeOthers = dayAppointments.filter(
-    (a) => a.id !== excludeAppointmentId && a.status !== 'cancelled' && a.status !== 'noshow',
+    (a) =>
+      a.id !== excludeAppointmentId &&
+      a.status !== 'cancelled' &&
+      a.status !== 'noshow' &&
+      occupiesSameAgenda(a.employeeId, forEmployee),
   );
-  const dayBlocks = blocksForDate(blocks, date);
+  const dayBlocks = blocksForDate(blocks, date).filter((b) => occupiesSameAgenda(b.employeeId, forEmployee));
 
   // Una franja queda bloqueada si solapa con otra cita activa o con un bloqueo.
   const busyRanges: { start: number; end: number }[] = [

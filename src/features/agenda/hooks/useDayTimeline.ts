@@ -4,6 +4,7 @@ import { useBlocksStore } from '@/store/useBlocksStore';
 import { useWorkingHours } from '@/hooks/useWorkingHours';
 import { timeToMinutes, minutesToTime } from '@/utils/dateUtils';
 import { blocksForDate } from '@/utils/blocks';
+import { occupiesSameAgenda } from '@/utils/employees';
 import type { Appointment, TimeBlock } from '@/types';
 
 export type TimelineEntry =
@@ -16,14 +17,25 @@ export type TimelineEntry =
  * franja horaria real y los huecos libres entre ellas, calculados a partir
  * del horario laboral configurado. Esta es la lógica central de la
  * "Vista de huecos libres" (feature 4 de la lista de prioridades media).
+ *
+ * `employeeFilter` (filtro de la Agenda): null = todo el equipo; un id = solo
+ * la agenda de esa profesional. Su vista incluye lo "sin asignar" (ocupa a
+ * todas) y los huecos libres son los SUYOS: un hueco ocupado por otra
+ * profesional aparece libre para ella.
+ *
+ * Bloqueos en "Todas": solo los del negocio entero (employeeId null). Los
+ * personales de cada profesional (su médico, su descanso) ensuciarían el feed
+ * general con equipo grande; se ven en su propia pestaña.
  */
-export function useDayTimeline(date: string) {
+export function useDayTimeline(date: string, employeeFilter: string | null = null) {
   const appointments = useAppointmentsStore((s) => s.appointments);
   const blocks = useBlocksStore((s) => s.blocks);
   const { getWorkingDay } = useWorkingHours();
 
   return useMemo(() => {
-    const allAppointments = appointments.filter((a) => a.date === date).sort((a, b) => a.time.localeCompare(b.time));
+    const allAppointments = appointments
+      .filter((a) => a.date === date && (!employeeFilter || occupiesSameAgenda(a.employeeId, employeeFilter)))
+      .sort((a, b) => a.time.localeCompare(b.time));
     const workingDay = getWorkingDay(date);
 
     // Las citas canceladas se muestran agrupadas aparte, no ocupan hueco en el timeline.
@@ -39,7 +51,9 @@ export function useDayTimeline(date: string) {
 
     // Citas y bloqueos ocupan hueco por igual; se mezclan y ordenan por hora de
     // inicio para calcular los huecos libres alrededor de ambos.
-    const dayBlocks = blocksForDate(blocks, date);
+    const dayBlocks = blocksForDate(blocks, date).filter((b) =>
+      employeeFilter ? occupiesSameAgenda(b.employeeId, employeeFilter) : !b.employeeId,
+    );
     const occupiers: TimelineEntry[] = [
       ...activeAppointments.map((a) => ({
         type: 'appointment' as const,
@@ -71,7 +85,7 @@ export function useDayTimeline(date: string) {
     }
 
     return { entries, cancelledAppointments, isDayOpen: true };
-  }, [appointments, blocks, date, getWorkingDay]);
+  }, [appointments, blocks, date, employeeFilter, getWorkingDay]);
 }
 
 /** Convierte un rango de minutos a una etiqueta legible: "10:00 - 11:30 (1h 30min)". */

@@ -25,6 +25,7 @@ drop table if exists public.appointments cascade;
 drop table if exists public.blocks       cascade;
 drop table if exists public.clients      cascade;
 drop table if exists public.services     cascade;
+drop table if exists public.employees    cascade;
 drop table if exists public.config       cascade;
 drop table if exists public.subscriptions cascade;
 
@@ -93,11 +94,31 @@ create table public.services (
 );
 create index idx_services_user on public.services(user_id);
 
+-- Equipo (profesionales del negocio, migración 006). Son un RECURSO sin login
+-- propio: la dueña los crea y les asigna citas/bloqueos. `employee_id` en
+-- appointments/blocks apunta aquí SIN FK a propósito (mismo patrón que
+-- service_id): borrar una profesional no toca sus citas pasadas.
+create table public.employees (
+  id         text    primary key,
+  user_id    uuid    not null references auth.users(id) on delete cascade default auth.uid(),
+  name       text    not null,
+  color      text    not null,
+  active     boolean not null default true,
+  created_at bigint  not null,
+  constraint emp_id_len    check (char_length(id) between 1 and 64),
+  constraint emp_name_len  check (char_length(name) between 1 and 120),
+  constraint emp_color_len check (char_length(color) <= 30),
+  constraint employees_user_id_id_key unique (user_id, id)
+);
+create index idx_employees_user on public.employees(user_id);
+
 create table public.appointments (
   id            text    primary key,
   user_id       uuid    not null references auth.users(id) on delete cascade default auth.uid(),
   client_id     text    not null,
   service_id    text    not null,
+  -- Profesional asignada (null = sin asignar: ocupa a todo el negocio).
+  employee_id   text,
   date          text    not null,           -- YYYY-MM-DD
   time          text    not null,           -- HH:MM
   status        text    not null default 'confirmed',
@@ -118,6 +139,7 @@ create table public.appointments (
   constraint appt_hist_size   check (pg_column_size(history) <= 50000),
   constraint appt_tags_size   check (pg_column_size(tags) <= 5000),
   constraint appt_svc_len     check (char_length(service_id) <= 64),
+  constraint appt_emp_len     check (employee_id is null or char_length(employee_id) <= 64),
   constraint appointments_user_id_id_key unique (user_id, id),
   -- FK compuesta: una cita solo puede referenciar clientas DEL MISMO usuario.
   constraint appointments_user_client_fkey
@@ -137,6 +159,8 @@ create table public.blocks (
   -- Repetición semanal: null = puntual (solo `date`); array de días de la semana
   -- (0=Dom..6=Sáb, como getDay()) = se repite esos días desde `date` en adelante.
   recurrence jsonb,
+  -- Profesional a la que bloquea (null = bloquea a todo el negocio).
+  employee_id text,
   created_at bigint not null,
   constraint blk_id_len       check (char_length(id) between 1 and 64),
   constraint blk_date_format  check (date ~ '^\d{4}-\d{2}-\d{2}$'),
@@ -145,6 +169,7 @@ create table public.blocks (
   constraint blk_range        check (end_time > start_time),
   constraint blk_reason_len   check (char_length(reason) <= 500),
   constraint blk_recurrence   check (recurrence is null or jsonb_typeof(recurrence) = 'array'),
+  constraint blk_emp_len      check (employee_id is null or char_length(employee_id) <= 64),
   constraint blocks_user_id_id_key unique (user_id, id)
 );
 create index idx_blocks_user on public.blocks(user_id);
@@ -166,7 +191,7 @@ create table public.config (
 do $$
 declare t text;
 begin
-  foreach t in array array['clients','services','appointments','blocks','config']
+  foreach t in array array['clients','services','employees','appointments','blocks','config']
   loop
     execute format('alter table public.%I enable row level security;', t);
     execute format('drop policy if exists %I on public.%I;', t || '_own', t);

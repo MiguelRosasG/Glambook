@@ -1,11 +1,12 @@
 import { fetchClients, pushClient, deleteClientRemote } from './clientsService';
 import { fetchServices, pushService, deleteServiceRemote } from './servicesService';
+import { fetchEmployees, pushEmployee, deleteEmployeeRemote } from './employeesService';
 import { fetchAppointments, pushAppointment, deleteAppointmentRemote } from './appointmentsService';
 import { fetchBlocks, pushBlock, deleteBlockRemote } from './blocksService';
 import { fetchConfig, pushConfig } from './configService';
 import { flushQueue } from './syncQueueService';
 import type { LocalDB } from './localStorageService';
-import type { TimeBlock } from '@/types';
+import type { Employee, TimeBlock } from '@/types';
 
 /**
  * Orquesta la sincronización completa con Supabase:
@@ -39,7 +40,17 @@ export async function performFullSync(): Promise<Partial<LocalDB>> {
     blocks = undefined;
   }
 
-  return { clients, services, appointments, blocks, config };
+  // Mismo trato tolerante para el equipo: la tabla `employees` no existe hasta
+  // ejecutar la migración 006. undefined = no pisar lo local.
+  let employees: Employee[] | undefined;
+  try {
+    employees = await fetchEmployees();
+  } catch (e) {
+    console.warn('[syncService] No se pudo traer el equipo (¿falta la tabla?):', e);
+    employees = undefined;
+  }
+
+  return { clients, services, employees, appointments, blocks, config };
 }
 
 /**
@@ -56,6 +67,7 @@ export async function pushFullDB(db: LocalDB): Promise<void> {
   // 1. Padres primero (sin dependencias entre sí).
   await Promise.allSettled(db.clients.map((c) => pushClient(c)));
   await Promise.allSettled(db.services.map((s) => pushService(s)));
+  await Promise.allSettled(db.employees.map((e) => pushEmployee(e)));
   // 2. Citas después: ya tienen sus clientes en Supabase.
   await Promise.allSettled(db.appointments.map((a) => pushAppointment(a)));
   // 2b. Bloqueos (sin dependencias). Si la tabla no existe aún, cada push queda
@@ -84,23 +96,30 @@ export async function pushFullDB(db: LocalDB): Promise<void> {
  * recuperar la conexión.
  */
 export async function replaceFullDB(db: LocalDB): Promise<void> {
-  let remote: { clients: string[]; services: string[]; appointments: string[]; blocks: string[] };
+  let remote: { clients: string[]; services: string[]; employees: string[]; appointments: string[]; blocks: string[] };
   try {
     const [clients, services, appointments] = await Promise.all([
       fetchClients(),
       fetchServices(),
       fetchAppointments(),
     ]);
-    // `blocks` puede no existir aún (tabla nueva): toleramos el fallo.
+    // `blocks` y `employees` pueden no existir aún (tablas nuevas): toleramos el fallo.
     let blocks: TimeBlock[] = [];
     try {
       blocks = await fetchBlocks();
     } catch {
       blocks = [];
     }
+    let employees: Employee[] = [];
+    try {
+      employees = await fetchEmployees();
+    } catch {
+      employees = [];
+    }
     remote = {
       clients: clients.map((c) => c.id),
       services: services.map((s) => s.id),
+      employees: employees.map((e) => e.id),
       appointments: appointments.map((a) => a.id),
       blocks: blocks.map((b) => b.id),
     };
@@ -113,6 +132,7 @@ export async function replaceFullDB(db: LocalDB): Promise<void> {
   // Ids que se conservan (los presentes en la copia).
   const keepClients = new Set(db.clients.map((c) => c.id));
   const keepServices = new Set(db.services.map((s) => s.id));
+  const keepEmployees = new Set(db.employees.map((e) => e.id));
   const keepAppointments = new Set(db.appointments.map((a) => a.id));
   const keepBlocks = new Set(db.blocks.map((b) => b.id));
 
@@ -124,6 +144,7 @@ export async function replaceFullDB(db: LocalDB): Promise<void> {
   await Promise.allSettled(remote.blocks.filter((id) => !keepBlocks.has(id)).map((id) => deleteBlockRemote(id)));
   await Promise.allSettled(remote.clients.filter((id) => !keepClients.has(id)).map((id) => deleteClientRemote(id)));
   await Promise.allSettled(remote.services.filter((id) => !keepServices.has(id)).map((id) => deleteServiceRemote(id)));
+  await Promise.allSettled(remote.employees.filter((id) => !keepEmployees.has(id)).map((id) => deleteEmployeeRemote(id)));
 
   // 2. Subir la copia (PADRES primero). La config se sobrescribe dentro.
   await pushFullDB(db);

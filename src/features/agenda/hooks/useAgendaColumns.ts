@@ -159,6 +159,10 @@ export interface AgendaWeekDay {
   date: string;
   /** false = sin horario laboral configurado (columna atenuada, sin crear). */
   isOpen: boolean;
+  /** Horario laboral DE ESE DÍA en minutos (null si cerrado). La rejilla usa el
+   * rango global de la semana; fuera de este rango se sombrea como no laborable. */
+  workStartMin: number | null;
+  workEndMin: number | null;
   items: GridItem[];
 }
 
@@ -198,16 +202,18 @@ export function useAgendaWeek(anchorDate: string, employeeFilter: string | null)
           .map(blockItem),
       ].sort((x, y) => x.startMin - y.startMin || x.endMin - y.endMin);
 
-      if (workingDay) {
-        startMin = Math.min(startMin, timeToMinutes(workingDay.start));
-        endMin = Math.max(endMin, timeToMinutes(workingDay.end));
+      const workStartMin = workingDay ? timeToMinutes(workingDay.start) : null;
+      const workEndMin = workingDay ? timeToMinutes(workingDay.end) : null;
+      if (workStartMin !== null && workEndMin !== null) {
+        startMin = Math.min(startMin, workStartMin);
+        endMin = Math.max(endMin, workEndMin);
       }
       for (const it of dayItems) {
         startMin = Math.min(startMin, it.startMin);
         endMin = Math.max(endMin, it.endMin);
       }
 
-      days.push({ date, isOpen: workingDay !== null, items: assignLanes(dayItems) });
+      days.push({ date, isOpen: workingDay !== null, workStartMin, workEndMin, items: assignLanes(dayItems) });
     }
 
     // Semana sin ningún día abierto ni items: no hay rejilla que pintar.

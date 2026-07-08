@@ -66,10 +66,15 @@ buzón del dueño). La 006 de equipo YA está ejecutada en int y prod.
 
 ### Siguientes proyectos acordados (08-07-2026, en este orden)
 
-1. **Vista semana + arrastrar citas** en la agenda de rejilla (Día/Semana y
-   drag & drop para reagendar). Desde ahora todo se piensa para app Y web.
-2. **Tiempo real entre dispositivos** (Supabase Realtime empujando el sync ya
-   existente; aplica a web y APK mientras la app está abierta).
+1. ~~**Vista semana + arrastrar citas**~~ HECHO (08/09-07-2026): conmutador
+   Día/Semana, semana con horario real por día (franjas no laborables
+   sombreadas), drag & drop con validación de solapes/horario y estirar
+   duración. Desde ahora todo se piensa para app Y web.
+2. **Tiempo real entre dispositivos** — CÓDIGO HECHO (09-07-2026):
+   `realtimeService` + `useRealtimeSync` (Supabase Realtime empuja el
+   runFullSync existente, debounce 800ms, resync al reconectar). **PASO MANUAL
+   PENDIENTE: ejecutar `docs/migrations/007_realtime.sql` en int y prod**; sin
+   ella no llegan eventos (la app funciona igual que antes, sin error).
 3. **Reserva online pública**: ruta pública sin login (`/reserva/<slug>`) en la
    misma web + 2 Edge Functions (disponibilidad y crear cita). La cita entra
    como "Pendiente"; la ficha de clienta se crea/casa por teléfono. SIN cuentas

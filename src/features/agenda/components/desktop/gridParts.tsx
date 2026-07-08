@@ -1,3 +1,4 @@
+import type { PointerEvent as ReactPointerEvent } from 'react';
 import { IconLock, IconRepeat } from '@tabler/icons-react';
 import type { GridItem } from '../../hooks/useAgendaColumns';
 import { useClientsStore } from '@/store/useClientsStore';
@@ -28,12 +29,24 @@ export function AppointmentCard({
   gridStartMin,
   tintColor,
   onSelect,
+  onMovePointerDown,
+  onResizePointerDown,
+  dimmed,
+  suppressClick,
 }: {
   item: GridItem & { kind: 'appointment' };
   gridStartMin: number;
   /** Color de la profesional: tiñe suavemente la tarjeta (estilo Fresha). */
   tintColor?: string;
   onSelect: (a: Appointment) => void;
+  /** Arrastre para mover (si se pasa, la tarjeta es agarrable). */
+  onMovePointerDown?: (e: ReactPointerEvent<HTMLElement>) => void;
+  /** Arrastre del borde inferior para cambiar la duración. */
+  onResizePointerDown?: (e: ReactPointerEvent<HTMLElement>) => void;
+  /** Atenuada mientras se arrastra su fantasma. */
+  dimmed?: boolean;
+  /** Tras un arrastre, el click de soltar no debe abrir el detalle. */
+  suppressClick?: () => boolean;
 }) {
   const appointment = item.appointment;
   const client = useClientsStore((s) => s.getClient(appointment.clientId));
@@ -43,10 +56,17 @@ export function AppointmentCard({
 
   return (
     <button
-      onClick={() => onSelect(appointment)}
+      onClick={() => {
+        if (suppressClick?.()) return;
+        onSelect(appointment);
+      }}
+      onPointerDown={onMovePointerDown}
       className={[
         'absolute z-[1] overflow-hidden rounded-glam border border-border border-l-[3px] bg-bg-2 px-2 py-1 text-left shadow-glam transition-[filter] hover:brightness-[0.97]',
         STATUS_BORDER[appointment.status],
+        // touch-action none: en tablet, agarrar la tarjeta no debe scrollear.
+        onMovePointerDown ? '[touch-action:none]' : '',
+        dimmed ? 'opacity-40' : '',
       ].join(' ')}
       style={{
         ...itemStyle(item, gridStartMin),
@@ -65,7 +85,49 @@ export function AppointmentCard({
       {heightPx >= 62 && (
         <div className="truncate text-[11px] leading-tight text-text-2">{service?.name ?? '—'}</div>
       )}
+      {onResizePointerDown && (
+        <span
+          onPointerDown={(e) => {
+            e.stopPropagation(); // que no arranque un "mover"
+            onResizePointerDown(e);
+          }}
+          className="absolute inset-x-0 bottom-0 h-2 cursor-s-resize [touch-action:none]"
+          aria-hidden="true"
+        />
+      )}
     </button>
+  );
+}
+
+/**
+ * Fantasma del arrastre: silueta de la tarjeta en la posición tentativa, con
+ * el rango horario en grande para soltar con confianza.
+ */
+export function DragGhost({
+  drag,
+  gridStartMin,
+  columnCount,
+}: {
+  drag: { colIndex: number; startMin: number; endMin: number; appointment: Appointment };
+  gridStartMin: number;
+  columnCount: number;
+}) {
+  const client = useClientsStore((s) => s.getClient(drag.appointment.clientId));
+  return (
+    <div
+      className="pointer-events-none absolute z-[5] flex flex-col overflow-hidden rounded-glam border-2 border-rose bg-rose-dim/90 px-2 py-1 shadow-glam-lg"
+      style={{
+        top: (drag.startMin - gridStartMin) * PX_PER_MIN + 1,
+        height: Math.max((drag.endMin - drag.startMin) * PX_PER_MIN - 2, 20),
+        left: `calc(${(drag.colIndex * 100) / columnCount}% + 3px)`,
+        width: `calc(${100 / columnCount}% - 6px)`,
+      }}
+    >
+      <span className="text-[11px] font-bold leading-tight text-rose">
+        {minutesToTime(drag.startMin)} - {minutesToTime(drag.endMin)}
+      </span>
+      <span className="truncate text-[12px] font-bold leading-tight text-text">{client?.name ?? ''}</span>
+    </div>
   );
 }
 

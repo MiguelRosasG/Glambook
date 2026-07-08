@@ -1,7 +1,8 @@
-import type { MouseEvent } from 'react';
+import { useRef, type MouseEvent } from 'react';
 import { IconCalendarOff, IconUsers } from '@tabler/icons-react';
 import { useAgendaColumns, type AgendaColumnData } from '../../hooks/useAgendaColumns';
-import { PX_PER_MIN, SNAP_MIN, AppointmentCard, BlockCard } from './gridParts';
+import { PX_PER_MIN, SNAP_MIN, AppointmentCard, BlockCard, DragGhost } from './gridParts';
+import { useGridDrag } from './useGridDrag';
 import { useClientsStore } from '@/store/useClientsStore';
 import { minutesToTime, todayStr } from '@/utils/dateUtils';
 import { employeeShortName } from '@/utils/employees';
@@ -14,6 +15,11 @@ interface AgendaDayGridProps {
   onSelectBlock: (block: TimeBlock) => void;
   /** Pinchar en un hueco libre de una columna: hora + profesional de esa columna. */
   onCreateAt: (time: string, employeeId: string | null) => void;
+  /** Soltar una tarjeta arrastrada: nueva hora/duración y profesional de la columna destino. */
+  onDropAppointment: (
+    appointment: Appointment,
+    drop: { time: string; employeeId: string | null; duration: number },
+  ) => void;
 }
 
 function ColumnHeader({ column }: { column: AgendaColumnData }) {
@@ -48,9 +54,28 @@ function ColumnHeader({ column }: { column: AgendaColumnData }) {
  * así; columna única si no hay equipo), tarjetas posicionadas por hora con
  * altura proporcional a la duración, y línea de "ahora" si es hoy.
  */
-export function AgendaDayGrid({ date, onSelectAppointment, onSelectBlock, onCreateAt }: AgendaDayGridProps) {
+export function AgendaDayGrid({
+  date,
+  onSelectAppointment,
+  onSelectBlock,
+  onCreateAt,
+  onDropAppointment,
+}: AgendaDayGridProps) {
   const { isDayOpen, hasTeam, columns, cancelledAppointments, startMin, endMin } = useAgendaColumns(date);
   const getClient = useClientsStore((s) => s.getClient);
+  const columnsRef = useRef<HTMLDivElement>(null);
+  const { drag, beginDrag, consumeClick } = useGridDrag({
+    gridStartMin: startMin,
+    gridEndMin: endMin,
+    columnCount: columns.length,
+    columnsRef,
+    onDrop: (appointment, drop) =>
+      onDropAppointment(appointment, {
+        time: minutesToTime(drop.startMin),
+        employeeId: drop.mode === 'move' ? (columns[drop.colIndex]?.employee?.id ?? null) : appointment.employeeId,
+        duration: drop.durationMin,
+      }),
+  });
 
   if (!isDayOpen) {
     return (
@@ -71,6 +96,8 @@ export function AgendaDayGrid({ date, onSelectAppointment, onSelectBlock, onCrea
   const showNow = nowMinutes !== null && nowMinutes >= startMin && nowMinutes <= endMin;
 
   function handleColumnClick(e: MouseEvent<HTMLDivElement>, employeeId: string | null) {
+    // El click fantasma de soltar un arrastre no debe abrir "crear en hueco".
+    if (consumeClick()) return;
     // Solo el fondo de la columna: los clics en tarjetas tienen su propio handler.
     if (e.target !== e.currentTarget) return;
     const rect = e.currentTarget.getBoundingClientRect();
@@ -118,7 +145,7 @@ export function AgendaDayGrid({ date, onSelectAppointment, onSelectBlock, onCrea
             </div>
 
             {/* Columnas con líneas de hora compartidas */}
-            <div className="relative flex flex-1" style={{ height: totalHeight }}>
+            <div ref={columnsRef} className="relative flex flex-1" style={{ height: totalHeight }}>
               {hourMarks.slice(1, -1).map((m) => (
                 <div
                   key={m}
@@ -127,7 +154,7 @@ export function AgendaDayGrid({ date, onSelectAppointment, onSelectBlock, onCrea
                 />
               ))}
 
-              {columns.map((col) => (
+              {columns.map((col, colIndex) => (
                 <div
                   key={col.key}
                   className="relative min-w-[190px] flex-1 basis-0 cursor-pointer border-l border-border"
@@ -141,6 +168,10 @@ export function AgendaDayGrid({ date, onSelectAppointment, onSelectBlock, onCrea
                         gridStartMin={startMin}
                         tintColor={col.employee?.color}
                         onSelect={onSelectAppointment}
+                        onMovePointerDown={(e) => beginDrag(e, item.appointment, item.startMin, item.endMin, colIndex, 'move')}
+                        onResizePointerDown={(e) => beginDrag(e, item.appointment, item.startMin, item.endMin, colIndex, 'resize')}
+                        dimmed={drag?.appointment.id === item.appointment.id}
+                        suppressClick={consumeClick}
                       />
                     ) : (
                       <BlockCard
@@ -153,6 +184,8 @@ export function AgendaDayGrid({ date, onSelectAppointment, onSelectBlock, onCrea
                   )}
                 </div>
               ))}
+
+              {drag && <DragGhost drag={drag} gridStartMin={startMin} columnCount={columns.length} />}
 
               {showNow && nowMinutes !== null && (
                 <div

@@ -7,8 +7,7 @@ import { useConfigStore } from '@/store/useConfigStore';
 import { validateAppointmentForm } from '@/utils/validators';
 import { toast } from '@/store/useToastStore';
 import { todayStr, timeToMinutes } from '@/utils/dateUtils';
-import { blocksForDate } from '@/utils/blocks';
-import { occupiesSameAgenda } from '@/utils/employees';
+import { hasAgendaConflict } from '@/utils/agendaConflicts';
 
 interface UseAppointmentFormOptions {
   /** Si se pasa, el formulario edita esta cita. Si no, crea una nueva. */
@@ -73,27 +72,21 @@ export function useAppointmentForm({ editingAppointment, initialDate, initialTim
 
     // La cita no debe solaparse por DURACIÓN con otra cita activa ni con un
     // bloqueo: el hueco puede ser de 15 min pero el servicio durar más. El
-    // conflicto por hora exacta del store no cubre esto. Solo compiten las
-    // ocupaciones que comparten agenda (misma profesional o sin asignar).
+    // conflicto por hora exacta del store no cubre esto. Regla compartida con
+    // el arrastre de la rejilla de escritorio (hasAgendaConflict).
     const savedEmployeeId = employeeId || null;
     const startMin = timeToMinutes(time);
-    const endMin = startMin + duration;
-    const busyRanges = [
-      ...appointments
-        .filter(
-          (a) =>
-            a.date === date &&
-            a.id !== editingAppointment?.id &&
-            a.status !== 'cancelled' &&
-            a.status !== 'noshow' &&
-            occupiesSameAgenda(a.employeeId, savedEmployeeId),
-        )
-        .map((a) => ({ start: timeToMinutes(a.time), end: timeToMinutes(a.time) + (a.duration || 60) })),
-      ...blocksForDate(blocks, date)
-        .filter((b) => occupiesSameAgenda(b.employeeId, savedEmployeeId))
-        .map((b) => ({ start: timeToMinutes(b.start), end: timeToMinutes(b.end) })),
-    ];
-    if (busyRanges.some((r) => startMin < r.end && endMin > r.start)) {
+    if (
+      hasAgendaConflict({
+        appointments,
+        blocks,
+        date,
+        startMin,
+        endMin: startMin + duration,
+        employeeId: savedEmployeeId,
+        excludeAppointmentId: editingAppointment?.id,
+      })
+    ) {
       toast('No cabe: ese servicio se solapa con otra cita o bloqueo', 'error');
       return false;
     }

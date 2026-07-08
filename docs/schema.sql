@@ -247,3 +247,26 @@ drop trigger if exists on_auth_user_created_subscription on auth.users;
 create trigger on_auth_user_created_subscription
   after insert on auth.users
   for each row execute function public.handle_new_user_subscription();
+
+-- ============================================================================
+-- Tiempo real (Supabase Realtime) — equivale a la migración 007
+-- ============================================================================
+-- Eventos de cambio en las tablas de datos: la app se suscribe (filtrando por
+-- user_id) y dispara su sincronización al recibirlos. REPLICA IDENTITY FULL
+-- para que los DELETE lleguen a suscripciones con filtro.
+
+do $$
+declare
+  t text;
+begin
+  foreach t in array array['appointments', 'blocks', 'clients', 'services', 'employees', 'config']
+  loop
+    execute format('alter table public.%I replica identity full', t);
+    if not exists (
+      select 1 from pg_publication_tables
+      where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t
+    ) then
+      execute format('alter publication supabase_realtime add table public.%I', t);
+    end if;
+  end loop;
+end $$;

@@ -16,11 +16,14 @@ import { AgendaDesktop } from '../components/desktop/AgendaDesktop';
 import { useIsDesktop } from '@/hooks';
 import { useUIStore } from '@/store/useUIStore';
 import { useAppointmentsStore } from '@/store/useAppointmentsStore';
+import { useBlocksStore } from '@/store/useBlocksStore';
 import { useClientsStore } from '@/store/useClientsStore';
 import { useEmployeesStore } from '@/store/useEmployeesStore';
 import { useFabStore } from '@/store/useFabStore';
-import { dateLabel, todayStr } from '@/utils/dateUtils';
+import { dateLabel, timeToMinutes, todayStr } from '@/utils/dateUtils';
 import { occupiesSameAgenda } from '@/utils/employees';
+import { hasAgendaConflict } from '@/utils/agendaConflicts';
+import { useWorkingHours } from '@/hooks/useWorkingHours';
 import { toast } from '@/store/useToastStore';
 import { confirmAction, Drawer } from '@/components/ui';
 import type { Appointment, TimeBlock } from '@/types';
@@ -37,6 +40,8 @@ export default function AgendaView() {
   const setSelectedDate = useUIStore((s) => s.setSelectedDate);
   const appointments = useAppointmentsStore((s) => s.appointments);
   const updateAppointment = useAppointmentsStore((s) => s.updateAppointment);
+  const blocks = useBlocksStore((s) => s.blocks);
+  const { getWorkingDay } = useWorkingHours();
   const [searchParams] = useSearchParams();
   const getClient = useClientsStore((s) => s.getClient);
   const employees = useEmployeesStore((s) => s.employees);
@@ -169,6 +174,61 @@ export default function AgendaView() {
     openChoice(time, validatedEmployeeFilter);
   }
 
+  // Soltar una cita arrastrada en la rejilla (día: hora/profesional; semana:
+  // hora/fecha; ambas: duración al estirar). Validación por duración y
+  // bloqueos con la MISMA regla que el formulario (hasAgendaConflict); el
+  // store revalida la hora exacta por su cuenta.
+  function applyAppointmentDrop(
+    appointment: Appointment,
+    drop: { date?: string; time: string; employeeId?: string | null; duration: number },
+  ) {
+    const newDate = drop.date ?? appointment.date;
+    const newEmployeeId = drop.employeeId !== undefined ? drop.employeeId : appointment.employeeId;
+    const unchanged =
+      newDate === appointment.date &&
+      drop.time === appointment.time &&
+      newEmployeeId === appointment.employeeId &&
+      drop.duration === appointment.duration;
+    if (unchanged) return;
+
+    const startMin = timeToMinutes(drop.time);
+
+    // El destino tiene que ser un día abierto y la cita empezar dentro de su
+    // horario laboral (la rejilla de semana pinta el rango global, así que se
+    // puede soltar en zonas que para ESE día están fuera de horario).
+    const workingDay = getWorkingDay(newDate);
+    if (!workingDay) {
+      toast('Ese día está cerrado', 'error');
+      return;
+    }
+    if (startMin < timeToMinutes(workingDay.start) || startMin >= timeToMinutes(workingDay.end)) {
+      toast('Fuera del horario de ese día', 'error');
+      return;
+    }
+
+    const conflict = hasAgendaConflict({
+      appointments,
+      blocks,
+      date: newDate,
+      startMin,
+      endMin: startMin + drop.duration,
+      employeeId: newEmployeeId ?? null,
+      excludeAppointmentId: appointment.id,
+    });
+    if (conflict) {
+      toast('No cabe ahí: se solapa con otra cita o bloqueo', 'error');
+      return;
+    }
+
+    updateAppointment({
+      id: appointment.id,
+      date: drop.date,
+      time: drop.time,
+      employeeId: drop.employeeId,
+      duration: drop.duration,
+    });
+  }
+
   function handleEdit(appointment: Appointment) {
     setPrefilledTime(undefined);
     setActiveAppointment(appointment);
@@ -222,11 +282,13 @@ export default function AgendaView() {
           onSelectAppointment={handleSelectAppointment}
           onSelectBlock={handleSelectBlock}
           onCreateAt={openChoice}
+          onDayDropAppointment={applyAppointmentDrop}
           weekFilter={validatedEmployeeFilter}
           onChangeWeekFilter={setAgendaEmployeeFilter}
           onWeekSelectAppointment={handleWeekSelectAppointment}
           onWeekSelectBlock={handleWeekSelectBlock}
           onWeekCreateAt={handleWeekCreate}
+          onWeekDropAppointment={applyAppointmentDrop}
         />
       ) : (
         <>

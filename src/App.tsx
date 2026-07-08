@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { BrowserRouter, useNavigate } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
@@ -12,10 +12,11 @@ import ResetPasswordView from '@/features/auth/views/ResetPasswordView';
 import OnboardingWizard from '@/features/onboarding/OnboardingWizard';
 import PaywallView from '@/features/billing/views/PaywallView';
 import { WelcomeTrialModal } from '@/features/billing/components/WelcomeTrialModal';
-import { useSyncQueue, useNotificationScheduler } from '@/hooks';
+import { useSyncQueue, useNotificationScheduler, useRealtimeSync } from '@/hooks';
 import { featureFlags } from '@/config/featureFlags';
 import { useUIStore } from '@/store/useUIStore';
 import { useAuthStore } from '@/store/useAuthStore';
+import { useSyncStore } from '@/store/useSyncStore';
 import { useBillingStore, selectHasAccess } from '@/store/useBillingStore';
 import { loadInitialDB } from '@/store/persistDB';
 import { dataKeys } from '@/config/storageKeys';
@@ -46,17 +47,55 @@ function hideAppSplash(): void {
  */
 function AuthenticatedApp() {
   const navigate = useNavigate();
-  // Onboarding de primer uso: mostrar si no hay servicios y no se completó antes.
-  // Se calcula en el inicializador (una vez, en el montaje) para no hacer setState
-  // dentro del efecto. loadInitialDB solo lee localStorage, es barato.
-  const [showOnboarding, setShowOnboarding] = useState(() => {
+  // Onboarding de primer uso: mostrar solo si tras el PRIMER intento de sync la
+  // cuenta sigue sin servicios. Decidirlo con los datos locales del primer
+  // frame (como antes) enseñaba el asistente a cuentas veteranas en cualquier
+  // navegador/dispositivo recién estrenado: la nube aún no había bajado y lo
+  // local estaba vacío. Ahora se espera al sync; si trae servicios, se marca
+  // como hecho y no vuelve a evaluarse en este dispositivo.
+  const [showOnboarding, setShowOnboarding] = useState(false);
+  const onboardingDecided = useRef(false);
+  const syncStatus = useSyncStore((s) => s.status);
+  const servicesCount = useServicesStore((s) => s.services.length);
+
+  useEffect(() => {
+    if (onboardingDecided.current) return;
     try {
-      if (localStorage.getItem(dataKeys.onboardingDone()) === '1') return false;
-      return loadInitialDB().services.length === 0;
+      if (localStorage.getItem(dataKeys.onboardingDone()) === '1') {
+        onboardingDecided.current = true;
+        return;
+      }
+      if (servicesCount > 0) {
+        onboardingDecided.current = true;
+        localStorage.setItem(dataKeys.onboardingDone(), '1');
+        return;
+      }
     } catch {
-      return false; // ante la duda, no interrumpir con el asistente.
+      onboardingDecided.current = true; // ante la duda, no interrumpir.
+      return;
     }
-  });
+    if (syncStatus === 'idle' || syncStatus === 'syncing') return; // esperar al primer sync
+    onboardingDecided.current = true;
+    setShowOnboarding(true);
+  }, [syncStatus, servicesCount]);
+
+  // Salvaguarda: si el primer sync nunca llega a arrancar (p. ej. un estado
+  // raro de red), a los 8s se decide con lo local para no esconder el
+  // asistente a una cuenta genuinamente nueva.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (onboardingDecided.current) return;
+      try {
+        if (localStorage.getItem(dataKeys.onboardingDone()) === '1') return;
+      } catch {
+        return;
+      }
+      if (useServicesStore.getState().services.length > 0) return;
+      onboardingDecided.current = true;
+      setShowOnboarding(true);
+    }, 8000);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     // Al entrar (login o arranque) empezar siempre en el Inicio. Sin esto, si
@@ -84,6 +123,7 @@ function AuthenticatedApp() {
 
   useSyncQueue();
   useNotificationScheduler();
+  useRealtimeSync();
 
   return (
     <>

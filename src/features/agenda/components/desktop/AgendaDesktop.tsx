@@ -28,12 +28,19 @@ interface AgendaDesktopProps {
   onSelectBlock: (block: TimeBlock) => void;
   /** Vista día: hora + profesional de la columna pinchada. */
   onCreateAt: (time: string, employeeId: string | null) => void;
+  /** Soltar una cita arrastrada en la vista día. */
+  onDayDropAppointment: (
+    appointment: Appointment,
+    drop: { time: string; employeeId: string | null; duration: number },
+  ) => void;
   /** Vista semana: filtro de profesional y creación con fecha. */
   weekFilter: string | null;
   onChangeWeekFilter: (employeeId: string | null) => void;
   onWeekSelectAppointment: (appointment: Appointment, date: string) => void;
   onWeekSelectBlock: (block: TimeBlock, date: string) => void;
   onWeekCreateAt: (date: string, time: string) => void;
+  /** Soltar una cita arrastrada en la vista semana. */
+  onWeekDropAppointment: (appointment: Appointment, drop: { date: string; time: string; duration: number }) => void;
 }
 
 /** "7 jul – 13 jul" para la barra en modo semana. */
@@ -61,11 +68,13 @@ export function AgendaDesktop({
   onSelectAppointment,
   onSelectBlock,
   onCreateAt,
+  onDayDropAppointment,
   weekFilter,
   onChangeWeekFilter,
   onWeekSelectAppointment,
   onWeekSelectBlock,
   onWeekCreateAt,
+  onWeekDropAppointment,
 }: AgendaDesktopProps) {
   const isDay = viewMode === 'day';
   const isToday = date === todayStr();
@@ -161,6 +170,7 @@ export function AgendaDesktop({
           onSelectAppointment={onSelectAppointment}
           onSelectBlock={onSelectBlock}
           onCreateAt={onCreateAt}
+          onDropAppointment={onDayDropAppointment}
         />
       ) : (
         <AgendaWeekGrid
@@ -169,6 +179,7 @@ export function AgendaDesktop({
           onSelectAppointment={onWeekSelectAppointment}
           onSelectBlock={onWeekSelectBlock}
           onCreateAt={onWeekCreateAt}
+          onDropAppointment={onWeekDropAppointment}
         />
       )}
     </div>

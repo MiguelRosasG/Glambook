@@ -1,7 +1,8 @@
-import type { MouseEvent } from 'react';
+import { useRef, type MouseEvent } from 'react';
 import { IconCalendarOff } from '@tabler/icons-react';
 import { useAgendaWeek } from '../../hooks/useAgendaColumns';
-import { PX_PER_MIN, SNAP_MIN, AppointmentCard, BlockCard } from './gridParts';
+import { PX_PER_MIN, SNAP_MIN, AppointmentCard, BlockCard, DragGhost } from './gridParts';
+import { useGridDrag } from './useGridDrag';
 import { useEmployeesStore } from '@/store/useEmployeesStore';
 import { dayLetter, dayNum, minutesToTime, todayStr } from '@/utils/dateUtils';
 import { EmptyState } from '@/components/ui';
@@ -16,6 +17,8 @@ interface AgendaWeekGridProps {
   onSelectBlock: (block: TimeBlock, date: string) => void;
   /** Pinchar en un hueco libre: fecha + hora de ese punto. */
   onCreateAt: (date: string, time: string) => void;
+  /** Soltar una tarjeta arrastrada: nueva fecha (columna destino), hora y duración. */
+  onDropAppointment: (appointment: Appointment, drop: { date: string; time: string; duration: number }) => void;
 }
 
 /**
@@ -30,10 +33,24 @@ export function AgendaWeekGrid({
   onSelectAppointment,
   onSelectBlock,
   onCreateAt,
+  onDropAppointment,
 }: AgendaWeekGridProps) {
   const { isWeekOpen, days, startMin, endMin } = useAgendaWeek(anchorDate, employeeFilter);
   const getEmployee = useEmployeesStore((s) => s.getEmployee);
   const today = todayStr();
+  const columnsRef = useRef<HTMLDivElement>(null);
+  const { drag, beginDrag, consumeClick } = useGridDrag({
+    gridStartMin: startMin,
+    gridEndMin: endMin,
+    columnCount: days.length,
+    columnsRef,
+    onDrop: (appointment, drop) =>
+      onDropAppointment(appointment, {
+        date: drop.mode === 'move' ? days[drop.colIndex].date : appointment.date,
+        time: minutesToTime(drop.startMin),
+        duration: drop.durationMin,
+      }),
+  });
 
   if (!isWeekOpen) {
     return (
@@ -53,13 +70,18 @@ export function AgendaWeekGrid({
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
   const showNowInDay = (date: string) => date === today && nowMinutes >= startMin && nowMinutes <= endMin;
 
-  function handleDayClick(e: MouseEvent<HTMLDivElement>, date: string, isOpen: boolean) {
-    if (!isOpen || e.target !== e.currentTarget) return;
+  function handleDayClick(e: MouseEvent<HTMLDivElement>, day: (typeof days)[number]) {
+    // El click fantasma de soltar un arrastre no debe abrir "crear en hueco".
+    if (consumeClick()) return;
+    if (!day.isOpen || e.target !== e.currentTarget) return;
     const rect = e.currentTarget.getBoundingClientRect();
     let minute = startMin + (e.clientY - rect.top) / PX_PER_MIN;
     minute = Math.floor(minute / SNAP_MIN) * SNAP_MIN;
-    minute = Math.max(startMin, Math.min(minute, endMin - SNAP_MIN));
-    onCreateAt(date, minutesToTime(minute));
+    // Solo dentro del horario laboral DE ESE DÍA (las franjas sombreadas
+    // fuera de horario no crean).
+    if (day.workStartMin === null || day.workEndMin === null) return;
+    if (minute < day.workStartMin || minute > day.workEndMin - SNAP_MIN) return;
+    onCreateAt(day.date, minutesToTime(minute));
   }
 
   return (
@@ -110,7 +132,7 @@ export function AgendaWeekGrid({
             </div>
 
             {/* 7 columnas de día con líneas de hora compartidas */}
-            <div className="relative flex flex-1" style={{ height: totalHeight }}>
+            <div ref={columnsRef} className="relative flex flex-1" style={{ height: totalHeight }}>
               {hourMarks.slice(1, -1).map((m) => (
                 <div
                   key={m}
@@ -119,15 +141,29 @@ export function AgendaWeekGrid({
                 />
               ))}
 
-              {days.map((day) => (
+              {days.map((day, colIndex) => (
                 <div
                   key={day.date}
                   className={[
                     'relative min-w-[130px] flex-1 basis-0 border-l border-border',
                     day.isOpen ? 'cursor-pointer' : 'bg-bg-3/50',
                   ].join(' ')}
-                  onClick={(e) => handleDayClick(e, day.date, day.isOpen)}
+                  onClick={(e) => handleDayClick(e, day)}
                 >
+                  {/* Franjas fuera del horario laboral de ESTE día (la rejilla
+                      usa el rango global de la semana): sombreadas como cerrado. */}
+                  {day.isOpen && day.workStartMin !== null && day.workStartMin > startMin && (
+                    <div
+                      className="pointer-events-none absolute inset-x-0 top-0 bg-bg-3/50"
+                      style={{ height: (day.workStartMin - startMin) * PX_PER_MIN }}
+                    />
+                  )}
+                  {day.isOpen && day.workEndMin !== null && day.workEndMin < endMin && (
+                    <div
+                      className="pointer-events-none absolute inset-x-0 bg-bg-3/50"
+                      style={{ top: (day.workEndMin - startMin) * PX_PER_MIN, height: (endMin - day.workEndMin) * PX_PER_MIN }}
+                    />
+                  )}
                   {day.items.map((item) =>
                     item.kind === 'appointment' ? (
                       <AppointmentCard
@@ -138,6 +174,10 @@ export function AgendaWeekGrid({
                           item.appointment.employeeId ? getEmployee(item.appointment.employeeId)?.color : undefined
                         }
                         onSelect={(a) => onSelectAppointment(a, day.date)}
+                        onMovePointerDown={(e) => beginDrag(e, item.appointment, item.startMin, item.endMin, colIndex, 'move')}
+                        onResizePointerDown={(e) => beginDrag(e, item.appointment, item.startMin, item.endMin, colIndex, 'resize')}
+                        dimmed={drag?.appointment.id === item.appointment.id}
+                        suppressClick={consumeClick}
                       />
                     ) : (
                       <BlockCard
@@ -159,6 +199,8 @@ export function AgendaWeekGrid({
                   )}
                 </div>
               ))}
+
+              {drag && <DragGhost drag={drag} gridStartMin={startMin} columnCount={days.length} />}
             </div>
           </div>
         </div>

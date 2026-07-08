@@ -64,6 +64,11 @@ export interface BusinessConfig {
   messageTemplates: MessageTemplates;
   /** Preferencias de notificaciones locales. */
   notifications: NotificationPrefs;
+  /** Reserva online pública: interruptor y slug del enlace (/reserva/<slug>).
+   * El slug se autogenera al activar (nombre del negocio + sufijo aleatorio)
+   * y es único entre negocios (índice de la migración 008). */
+  bookingEnabled: boolean;
+  bookingSlug: string;
 }
 
 export const DEFAULT_CONFIG: BusinessConfig = {
@@ -85,6 +90,8 @@ export const DEFAULT_CONFIG: BusinessConfig = {
   theme: 'light',
   messageTemplates: DEFAULT_MESSAGE_TEMPLATES,
   notifications: DEFAULT_NOTIFICATION_PREFS,
+  bookingEnabled: false,
+  bookingSlug: '',
 };
 
 /** Fila tal cual se almacena en Supabase: fila única id=1 con todo en jsonb. */

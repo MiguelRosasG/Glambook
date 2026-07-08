@@ -9,6 +9,7 @@ import { EnvBadge } from '@/components/EnvBadge';
 import { ToastStack, ConfirmSheet } from '@/components/ui';
 import LoginView from '@/features/auth/views/LoginView';
 import ResetPasswordView from '@/features/auth/views/ResetPasswordView';
+import BookingView from '@/features/booking/views/BookingView';
 import OnboardingWizard from '@/features/onboarding/OnboardingWizard';
 import PaywallView from '@/features/billing/views/PaywallView';
 import { WelcomeTrialModal } from '@/features/billing/components/WelcomeTrialModal';
@@ -201,12 +202,26 @@ function App() {
     root.classList.toggle('dark', isDark);
   }, [theme]);
 
+  // Página PÚBLICA de reserva (/reserva/<slug>): sin login, sin stores del
+  // negocio. Se decide por el pathname en el arranque; una clienta nunca
+  // navega de ahí al resto de la app (y viceversa se llega recargando).
+  const isPublicBooking = window.location.pathname.startsWith('/reserva/');
+
   // Sin sesión: ocultar el splash para que se vea el login. (Con sesión lo
   // oculta AuthenticatedApp tras cargar los datos, para no parpadear vacío.)
-  // La pantalla de contraseña nueva también necesita quitar el splash.
+  // La pantalla de contraseña nueva y la página pública también lo necesitan.
   useEffect(() => {
-    if (status === 'unauthenticated' || passwordRecovery) hideAppSplash();
-  }, [status, passwordRecovery]);
+    if (status === 'unauthenticated' || passwordRecovery || isPublicBooking) hideAppSplash();
+  }, [status, passwordRecovery, isPublicBooking]);
+
+  if (isPublicBooking) {
+    return (
+      <ErrorBoundary>
+        <BookingView />
+        <ToastStack />
+      </ErrorBoundary>
+    );
+  }
 
   return (
     <ErrorBoundary>

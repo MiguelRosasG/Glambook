@@ -9,4 +9,5 @@ export * from './ServiceFormDrawer';
 export * from './EmployeeListItem';
 export * from './EmployeeFormDrawer';
 export * from './ThemeSelector';
+export * from './BookingSection';
 export * from './MessageTemplatesDrawer';

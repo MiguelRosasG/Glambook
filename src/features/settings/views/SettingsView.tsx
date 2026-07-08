@@ -40,6 +40,7 @@ import {
   EmployeeFormDrawer,
   ThemeSelector,
   MessageTemplatesDrawer,
+  BookingSection,
 } from '../components';
 import { exportClientsToCsv } from '../services/clientsExport';
 import { exportBackup, readBackupFile, getLastBackupAt } from '../services/backupService';
@@ -482,6 +483,8 @@ export default function SettingsView() {
           </div>
         )}
       </SettingsSection>
+
+      <BookingSection />
 
       {featureFlags.billingEnabled && (
         <SettingsSection title="Suscripción">

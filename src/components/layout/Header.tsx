@@ -12,7 +12,8 @@ interface HeaderProps {
   onBack?: () => void;
 }
 
-function todayLongLabel(): string {
+/** "Miércoles, 8 de julio". La comparte el Sidebar de escritorio. */
+export function todayLongLabel(): string {
   const raw = new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
   return raw.charAt(0).toUpperCase() + raw.slice(1);
 }
@@ -22,6 +23,10 @@ function todayLongLabel(): string {
  * negocio y la fecha de hoy en formato largo, igual que .header-title h1/p
  * de la PWA original. En páginas de detalle (ej. ficha de cliente) muestra
  * un botón de volver en su lugar.
+ *
+ * En escritorio (>= lg) las pantallas principales NO tienen header: el
+ * Sidebar ya lleva marca, fecha, Ajustes y SyncBadge. Solo se conserva en
+ * páginas de detalle (onBack), donde el botón de volver sigue haciendo falta.
  */
 export function Header({ title, actions, onBack }: HeaderProps) {
   const businessName = useConfigStore((s) => s.config.businessName);
@@ -29,10 +34,10 @@ export function Header({ title, actions, onBack }: HeaderProps) {
 
   return (
     <header
-      className="shrink-0 border-b border-border bg-bg-2"
+      className={['shrink-0 border-b border-border bg-bg-2', onBack ? '' : 'lg:hidden'].join(' ')}
       style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 0.875rem)' }}
     >
-      <div className="mx-auto flex max-w-[560px] items-center justify-between px-5 pb-3.5">
+      <div className="mx-auto flex max-w-[560px] items-center justify-between px-5 pb-3.5 lg:max-w-[860px]">
       {onBack ? (
         <button onClick={onBack} className="flex items-center gap-2 text-text">
           <IconArrowLeft size={20} />

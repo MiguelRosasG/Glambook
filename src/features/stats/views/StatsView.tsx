@@ -1,10 +1,13 @@
 import { useStatsData } from '../hooks/useStatsData';
 import { TopList, CancellationStats, MonthComparisonCard, OccupancyCard, RevenueChart, RevenueExportCard } from '../components';
+import { StatsDesktop } from '../components/desktop/StatsDesktop';
+import { useIsDesktop } from '@/hooks';
 import { useConfigStore } from '@/store/useConfigStore';
 import { formatCurrency } from '@/utils/formatters';
 
 /** Vista de Estadísticas: ingresos de 6 meses, top servicios, top clientes y cancelaciones. */
 export default function StatsView() {
+  const data = useStatsData();
   const {
     months,
     monthComparison,
@@ -16,8 +19,11 @@ export default function StatsView() {
     occupancyPct,
     occupancyBookedMinutes,
     occupancyAvailableMinutes,
-  } = useStatsData();
+  } = data;
   const currency = useConfigStore((s) => s.config.currency);
+  const isDesktop = useIsDesktop();
+
+  if (isDesktop) return <StatsDesktop {...data} />;
 
   return (
     <div className="flex flex-col gap-4 px-5 pb-6 pt-4">

@@ -17,6 +17,10 @@ interface DrawerProps {
  * Panel deslizante desde abajo. Usa isVisible (con RAF) para garantizar
  * que siempre hay un frame inicial oculto y la transición se reproduce
  * aunque el componente monte con open=true (caso key-remount al editar).
+ *
+ * En escritorio (>= lg) el mismo panel se presenta como modal centrado
+ * (fundido + escala en vez de deslizamiento). Solo cambian clases lg:,
+ * el contenido y el comportamiento son idénticos.
  */
 export function Drawer({ open, onClose, title, children, footer, behind }: DrawerProps) {
   const [isVisible, setIsVisible] = useState(false);
@@ -62,14 +66,25 @@ export function Drawer({ open, onClose, title, children, footer, behind }: Drawe
       <div
         className={[
           'fixed inset-x-0 bottom-0 z-50 flex max-h-[88vh] flex-col rounded-t-glam-xl bg-bg-2 shadow-glam-lg',
-          'origin-top transform-gpu will-change-transform transition-transform duration-300 ease-out',
-          isVisible ? (recede ? '-translate-y-3 scale-[0.94]' : 'translate-y-0') : 'translate-y-full',
+          'lg:inset-x-auto lg:bottom-auto lg:left-1/2 lg:top-1/2 lg:max-h-[82vh] lg:w-[560px] lg:rounded-glam-xl',
+          // transition-transform de Tailwind 4 no incluye opacity; se listan las
+          // cuatro propiedades animadas (translate/scale son propiedades CSS propias en v4).
+          'origin-top transform-gpu will-change-transform transition-[transform,translate,scale,opacity] duration-300 ease-out',
+          !open ? 'pointer-events-none' : '',
+          isVisible
+            ? recede
+              ? '-translate-y-3 scale-[0.94] lg:-translate-x-1/2 lg:translate-y-[calc(-50%-0.75rem)]'
+              : 'translate-y-0 lg:-translate-x-1/2 lg:-translate-y-1/2'
+            : // opacity-0 también en móvil: aunque el panel cerrado queda fuera de
+              // pantalla (translate-y-full), su sombra asomaba por el borde inferior
+              // y con varios drawers montados se acumulaba como una franja oscura.
+              'translate-y-full opacity-0 lg:-translate-x-1/2 lg:translate-y-[calc(-50%+1.25rem)] lg:scale-[0.98]',
         ].join(' ')}
         role="dialog"
         aria-modal="true"
         aria-label={title}
       >
-        <div className="mx-auto mt-2.5 h-1.5 w-9 rounded-full bg-border-2" />
+        <div className="mx-auto mt-2.5 h-1.5 w-9 rounded-full bg-border-2 lg:hidden" />
         <div className="flex items-center justify-between border-b border-border px-5 py-4">
           <span className="font-display text-[18px] font-bold text-text">{title}</span>
           <button

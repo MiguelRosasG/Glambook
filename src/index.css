@@ -70,6 +70,9 @@
 
   --shadow-glam: 0 2px 16px rgba(0, 0, 0, 0.07);
   --shadow-glam-lg: 0 8px 32px rgba(0, 0, 0, 0.12);
+  /* Sombra del FAB: recogida y teñida del rosa de marca. La glam-lg (32px de
+     negro difuso) manchaba la barra inferior en las pestañas con botón "+". */
+  --shadow-glam-fab: 0 4px 14px color-mix(in srgb, var(--color-rose) 45%, transparent);
 
   --font-sans: 'Nunito', system-ui, sans-serif;
   --font-display: 'Playfair Display', serif;
@@ -127,6 +130,13 @@ body {
 /* Evita el retraso tactil de 300ms en WebView (Capacitor) - ver migracion.md punto 2.D */
 * {
   touch-action: manipulation;
+}
+
+/* Tailwind 4 dejó los botones con cursor por defecto (flecha). En escritorio la
+   manita es lo esperado; en móvil el cursor no existe, así que no afecta al APK. */
+button:not(:disabled),
+[role='button']:not(:disabled) {
+  cursor: pointer;
 }
 
 ::-webkit-scrollbar {

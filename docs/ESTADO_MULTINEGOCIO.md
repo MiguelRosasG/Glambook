@@ -36,14 +36,47 @@ esta versión de la app (la app envía `employee_id` en cada upsert de cita y
 bloqueo; sin la columna, esos upserts fallan y se quedan encolados hasta que la
 migración exista). `docs/schema.sql` ya está actualizado para BBDD nuevas.
 
-### Siguiente proyecto acordado: vista de escritorio (web en pantalla grande)
+## Vista de escritorio (08-07-2026): HECHA (pendiente QA visual final)
 
-Decidido con la dueña (07-07-2026): rediseñar la EXPERIENCIA de pantalla grande
-(PC/tablet) dentro de ESTE MISMO repo. Diseño nuevo pensado para escritorio
-(sidebar, agenda en columnas por profesional tipo Fresha, formularios en modal),
-manteniendo la marca. Reglas innegociables: una sola app (nada de segundo
-codebase), reutilizar stores/servicios/sync/tipos tal cual, y CERO cambios en
-la experiencia móvil (todo aditivo, por breakpoints; el APK debe salir idéntico).
+Rediseño de pantalla grande (>=1024px, breakpoint lg) dentro del mismo repo,
+reutilizando stores/servicios/sync/tipos tal cual. Lo construido:
+
+- **Shell**: Sidebar de navegación (marca, "Nueva cita" fijo, pestañas, Ajustes
+  + SyncBadge) sustituye a Header/BottomNav/FAB en lg. Drawers, BottomSheet y
+  ConfirmSheet se presentan como modales centrados en lg. Anchos por vista
+  (prop `desktopWidth` de AppShell: md/xl/full).
+- **Agenda en columnas por profesional** (estilo Fresha): rejilla horaria con
+  tarjetas proporcionales a la duración, teñidas del color de la profesional,
+  columna "Sin asignar", línea de "ahora", barra de fecha (Hoy/flechas/mes).
+  Pinchar hueco prefija hora Y profesional. `useAgendaColumns` + componentes en
+  `features/agenda/components/desktop/`.
+- **Composiciones de escritorio propias** (mismo patrón `useIsDesktop`, misma
+  lógica): Inicio a 2 columnas, Ingresos con fila de KPIs + gráfico + tops,
+  Clientes como tabla densa ordenable. `PageHeader` de escritorio por vista.
+- **Arreglos que tocan también el móvil** (regla "cero cambios en móvil"
+  LEVANTADA por el dueño el 08-07-2026, era solo para la fase de construcción):
+  sombra del FAB suavizada (token `--shadow-glam-fab`) y drawers cerrados con
+  `opacity-0` (su sombra asomaba como franja oscura sobre el BottomNav; se
+  notaba más en Agenda por tener 6 drawers montados).
+
+**Pendiente de esta fase**: QA visual final en 390/820/1280 y claro/oscuro.
+Bloqueado en que int ahora exige confirmar email al registrarse y la cuenta de
+QA (`miguelrosasg09+qadesktop@gmail.com`) está sin confirmar (correo en el
+buzón del dueño). La 006 de equipo YA está ejecutada en int y prod.
+
+### Siguientes proyectos acordados (08-07-2026, en este orden)
+
+1. **Vista semana + arrastrar citas** en la agenda de rejilla (Día/Semana y
+   drag & drop para reagendar). Desde ahora todo se piensa para app Y web.
+2. **Tiempo real entre dispositivos** (Supabase Realtime empujando el sync ya
+   existente; aplica a web y APK mientras la app está abierta).
+3. **Reserva online pública**: ruta pública sin login (`/reserva/<slug>`) en la
+   misma web + 2 Edge Functions (disponibilidad y crear cita). La cita entra
+   como "Pendiente"; la ficha de clienta se crea/casa por teléfono. SIN cuentas
+   de cliente y SIN nada de pagos (decisión del dueño: no habrá funcionalidad
+   de cobro/suscripciones).
+4. Publicar la web en un dominio (hosting + redirects de auth) — pendiente de
+   decidir hosting.
 
 ## Endurecimiento pre-lanzamiento (05-07-2026): CÓDIGO HECHO + DESPLEGADO EN PROD
 

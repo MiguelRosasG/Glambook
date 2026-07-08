@@ -40,6 +40,13 @@ export function daysBetween(fromStr: string, toStr: string): number {
   return Math.round((to - from) / 86_400_000);
 }
 
+/** Suma N días a una fecha dada (string YYYY-MM-DD) y devuelve el nuevo string. */
+export function addDays(dateStr: string, days: number): string {
+  const d = parseDate(dateStr);
+  d.setDate(d.getDate() + days);
+  return dateToStr(d);
+}
+
 /** Suma N semanas a una fecha dada (string YYYY-MM-DD) y devuelve el nuevo string. */
 export function addWeeks(dateStr: string, weeks: number): string {
   const d = parseDate(dateStr);

@@ -9,7 +9,9 @@ export function EnvBadge() {
   if (!isNonProdEnv) return null;
 
   return (
-    <div className="pointer-events-none fixed bottom-2 left-2 z-[9999] rounded-full bg-amber px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white shadow-glam-lg">
+    // En escritorio (lg) va abajo a la derecha: la esquina inferior izquierda
+    // la ocupa el pie del Sidebar (Ajustes) y el badge lo tapaba.
+    <div className="pointer-events-none fixed bottom-2 left-2 z-[9999] rounded-full bg-amber px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white shadow-glam-lg lg:left-auto lg:right-2">
       {featureFlags.appEnv === 'int' ? 'Pruebas (int)' : featureFlags.appEnv}
     </div>
   );

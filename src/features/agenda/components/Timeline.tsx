@@ -10,34 +10,8 @@ import { Avatar, EmptyState } from '@/components/ui';
 import { minutesToTime, minutesToHM, todayStr } from '@/utils/dateUtils';
 import { formatCurrency } from '@/utils/formatters';
 import { employeeShortName } from '@/utils/employees';
+import { STATUS_BORDER, STATUS_BADGE, STATUS_LABEL } from '@/features/appointments/statusStyles';
 import type { Appointment, TimeBlock } from '@/types';
-
-const STATUS_BORDER: Record<string, string> = {
-  confirmed: 'border-l-green',
-  pending: 'border-l-amber',
-  completed: 'border-l-blue',
-  cancelled: 'border-l-red',
-  noshow: 'border-l-text-3',
-  reschedule: 'border-l-purple',
-};
-
-const STATUS_BADGE: Record<string, string> = {
-  confirmed: 'bg-green-dim text-green',
-  pending: 'bg-amber-dim text-amber',
-  completed: 'bg-blue-dim text-blue',
-  cancelled: 'bg-red-dim text-red',
-  noshow: 'bg-bg-4 text-text-3',
-  reschedule: 'bg-purple-dim text-purple',
-};
-
-const STATUS_LABEL: Record<string, string> = {
-  confirmed: 'Confirmada',
-  pending: 'Pendiente',
-  completed: 'Completada',
-  cancelled: 'Cancelada',
-  noshow: 'No show',
-  reschedule: 'Reagendar',
-};
 
 interface TimelineProps {
   date: string;

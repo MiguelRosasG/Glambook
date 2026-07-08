@@ -54,14 +54,20 @@ export function BottomSheet({ open, onClose, title, children }: BottomSheetProps
       <div
         className={[
           'fixed inset-x-0 bottom-0 z-[61] flex max-h-[80vh] flex-col rounded-t-glam-xl bg-bg-2 shadow-glam-lg',
-          'transform-gpu will-change-transform transition-transform duration-300 ease-out',
-          isVisible ? 'translate-y-0' : 'translate-y-full',
+          'lg:inset-x-auto lg:bottom-auto lg:left-1/2 lg:top-1/2 lg:max-h-[70vh] lg:w-[440px] lg:rounded-glam-xl',
+          'transform-gpu will-change-transform transition-[transform,translate,scale,opacity] duration-300 ease-out',
+          !open ? 'pointer-events-none' : '',
+          isVisible
+            ? 'translate-y-0 lg:-translate-x-1/2 lg:-translate-y-1/2'
+            : // opacity-0 también en móvil: la sombra del panel cerrado asomaba por
+              // el borde inferior de la pantalla (ver nota equivalente en Drawer).
+              'translate-y-full opacity-0 lg:-translate-x-1/2 lg:translate-y-[calc(-50%+1.25rem)] lg:scale-[0.98]',
         ].join(' ')}
         role="dialog"
         aria-modal="true"
         aria-label={title}
       >
-        <div className="mx-auto mt-2.5 h-1.5 w-9 rounded-full bg-border-2" />
+        <div className="mx-auto mt-2.5 h-1.5 w-9 rounded-full bg-border-2 lg:hidden" />
         {title && (
           <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
             <span className="font-display text-[16px] font-bold text-text">{title}</span>
@@ -74,7 +80,7 @@ export function BottomSheet({ open, onClose, title, children }: BottomSheetProps
             </button>
           </div>
         )}
-        <div className="flex-1 overflow-y-auto px-3 py-2 pb-[calc(12px+env(safe-area-inset-bottom,0px))]">{children}</div>
+        <div className="flex-1 overflow-y-auto px-3 py-2 pb-[calc(12px+env(safe-area-inset-bottom,0px))] lg:pb-3">{children}</div>
       </div>
     </>,
     document.body,

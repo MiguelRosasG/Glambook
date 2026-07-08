@@ -56,7 +56,7 @@ export function AppRouter() {
         <Route
           path="/"
           element={
-            <AppShell showFab>
+            <AppShell showFab desktopWidth="xl">
               <DashboardView />
             </AppShell>
           }
@@ -64,7 +64,7 @@ export function AppRouter() {
         <Route
           path="/agenda"
           element={
-            <AppShell showFab>
+            <AppShell showFab desktopWidth="full">
               <AgendaView />
             </AppShell>
           }
@@ -72,7 +72,7 @@ export function AppRouter() {
         <Route
           path="/clientes"
           element={
-            <AppShell>
+            <AppShell desktopWidth="xl">
               <ClientsView />
             </AppShell>
           }
@@ -81,7 +81,7 @@ export function AppRouter() {
         <Route
           path="/estadisticas"
           element={
-            <AppShell>
+            <AppShell desktopWidth="xl">
               <StatsView />
             </AppShell>
           }

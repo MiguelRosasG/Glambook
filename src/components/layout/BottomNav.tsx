@@ -1,7 +1,8 @@
 import { NavLink } from 'react-router-dom';
 import { IconHome2, IconCalendar, IconUsers, IconChartBar } from '@tabler/icons-react';
 
-const NAV_ITEMS = [
+/** Pestañas principales de la app. Las comparte el Sidebar de escritorio. */
+export const NAV_ITEMS = [
   { to: '/', label: 'Inicio', icon: IconHome2 },
   { to: '/agenda', label: 'Agenda', icon: IconCalendar },
   { to: '/clientes', label: 'Clientes', icon: IconUsers },
@@ -18,7 +19,7 @@ export function BottomNav() {
       // Cristal contenido: barra translúcida con desenfoque del contenido que
       // pasa por debajo. Es el único acento "glass" de la app (no estorba a la
       // lectura y el coste de blur en un bar pequeño es asumible).
-      className="shrink-0 border-t border-border bg-bg-2/85 backdrop-blur-md"
+      className="shrink-0 border-t border-border bg-bg-2/85 backdrop-blur-md lg:hidden"
       style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 0.5rem)' }}
     >
       <div className="mx-auto flex max-w-[560px] items-center justify-around px-1 pt-2">

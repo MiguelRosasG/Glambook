@@ -12,6 +12,8 @@ import {
 import { CalendarGrid } from '@/features/calendar/components';
 import { BlockFormDrawer } from '../components/BlockFormDrawer';
 import { AddChoiceSheet } from '../components/AddChoiceSheet';
+import { AgendaDesktop } from '../components/desktop/AgendaDesktop';
+import { useIsDesktop } from '@/hooks';
 import { useUIStore } from '@/store/useUIStore';
 import { useAppointmentsStore } from '@/store/useAppointmentsStore';
 import { useClientsStore } from '@/store/useClientsStore';
@@ -43,8 +45,12 @@ export default function AgendaView() {
 
   // Filtro efectivo: si la profesional filtrada se elimina o se desactiva, se
   // vuelve a "Todas" en vez de dejar la agenda apuntando a un fantasma.
-  const employeeFilter =
+  // En escritorio el filtro no aplica: las columnas por profesional YA separan
+  // las agendas (el filtro es un concepto del timeline móvil).
+  const isDesktop = useIsDesktop();
+  const mobileEmployeeFilter =
     rawEmployeeFilter && employees.some((e) => e.id === rawEmployeeFilter && e.active) ? rawEmployeeFilter : null;
+  const employeeFilter = isDesktop ? null : mobileEmployeeFilter;
 
   const dayAppointments = useMemo(
     () =>
@@ -62,6 +68,9 @@ export default function AgendaView() {
   // Elección "cita o bloqueo" al tocar un hueco / Añadir, y edición de bloqueos.
   const [choiceOpen, setChoiceOpen] = useState(false);
   const [choiceTime, setChoiceTime] = useState<string | undefined>(undefined);
+  // Profesional prefijada al pinchar en una columna de la agenda de escritorio
+  // (en móvil queda a null y manda el filtro de chips, como siempre).
+  const [choiceEmployeeId, setChoiceEmployeeId] = useState<string | null>(null);
   const [blockOpen, setBlockOpen] = useState(false);
   const [editingBlock, setEditingBlock] = useState<TimeBlock | null>(null);
   const [blockInitialStart, setBlockInitialStart] = useState<string | undefined>(undefined);
@@ -79,6 +88,9 @@ export default function AgendaView() {
       setActiveDrawer('detail');
     } else {
       setSelectedDate(todayStr());
+      // ?add=1: el botón "Nueva cita" del Sidebar en vistas sin FAB navega aquí
+      // con el diálogo de añadir ya abierto.
+      if (searchParams.get('add')) setChoiceOpen(true);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -92,6 +104,7 @@ export default function AgendaView() {
       lastFabTrigger.current = fabTrigger;
       // El FAB abre la misma elección "cita o bloqueo" que tocar un hueco.
       setChoiceTime(undefined);
+      setChoiceEmployeeId(null);
       setChoiceOpen(true);
     }
   }, [fabTrigger]);
@@ -108,9 +121,11 @@ export default function AgendaView() {
     setActiveDrawer('detail');
   }
 
-  // Tocar un hueco (o Añadir) abre la elección cita/bloqueo, recordando la hora.
-  function openChoice(time?: string) {
+  // Tocar un hueco (o Añadir) abre la elección cita/bloqueo, recordando la hora
+  // y, en la rejilla de escritorio, la profesional de la columna pinchada.
+  function openChoice(time?: string, employeeId: string | null = null) {
     setChoiceTime(time);
+    setChoiceEmployeeId(employeeId);
     setChoiceOpen(true);
   }
 
@@ -173,55 +188,72 @@ export default function AgendaView() {
 
   return (
     <div className="flex flex-col gap-3 overflow-x-hidden pb-6 pt-3">
-      <DayStrip />
+      {isDesktop ? (
+        <AgendaDesktop
+          date={selectedDate}
+          appointmentCount={dayAppointments.length}
+          showCancelDay={hasActiveAppointments}
+          onChangeDate={setSelectedDate}
+          onOpenMonthPicker={() => setMonthPickerOpen(true)}
+          onCancelDay={handleCancelDay}
+          onAdd={() => openChoice(undefined)}
+          onSelectAppointment={handleSelectAppointment}
+          onSelectBlock={handleSelectBlock}
+          onCreateAt={openChoice}
+        />
+      ) : (
+        <>
+          <DayStrip />
 
-      <EmployeeFilterChips value={employeeFilter} onChange={setAgendaEmployeeFilter} />
+          <EmployeeFilterChips value={employeeFilter} onChange={setAgendaEmployeeFilter} />
 
-      <div className="flex items-start justify-between px-5">
-        <button onClick={() => setMonthPickerOpen(true)} className="flex min-w-0 flex-col items-start gap-1 text-left" aria-label="Ir a una fecha">
-          <span className="flex min-w-0 max-w-full items-center gap-1.5 rounded-glam bg-bg-3 px-2.5 py-1 font-display text-[16px] font-bold text-text transition-colors active:bg-bg-4">
-            <IconCalendarMonth size={15} className="shrink-0 text-rose" />
-            <span className="truncate">{dateLabel(selectedDate)}</span>
-            <IconChevronDown size={14} className="shrink-0 text-text-3" />
-          </span>
-          <span className="pl-1 text-[12px] text-text-3">
-            {dayAppointments.length} cita{dayAppointments.length !== 1 ? 's' : ''}
-          </span>
-        </button>
-        <div className="flex shrink-0 gap-2">
-          {hasActiveAppointments && (
-            <button
-              onClick={handleCancelDay}
-              className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-glam border-[1.5px] border-amber/40 bg-amber-dim px-3 py-1.5 text-[12px] font-bold text-amber"
-            >
-              <IconCalendarX size={14} className="shrink-0" /> Cancelar día
+          <div className="flex items-start justify-between px-5">
+            <button onClick={() => setMonthPickerOpen(true)} className="flex min-w-0 flex-col items-start gap-1 text-left" aria-label="Ir a una fecha">
+              <span className="flex min-w-0 max-w-full items-center gap-1.5 rounded-glam bg-bg-3 px-2.5 py-1 font-display text-[16px] font-bold text-text transition-colors active:bg-bg-4">
+                <IconCalendarMonth size={15} className="shrink-0 text-rose" />
+                <span className="truncate">{dateLabel(selectedDate)}</span>
+                <IconChevronDown size={14} className="shrink-0 text-text-3" />
+              </span>
+              <span className="pl-1 text-[12px] text-text-3">
+                {dayAppointments.length} cita{dayAppointments.length !== 1 ? 's' : ''}
+              </span>
             </button>
-          )}
-          <button
-            onClick={() => openChoice(undefined)}
-            className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-glam bg-rose px-3 py-1.5 text-[12px] font-bold text-white"
-          >
-            <IconPlus size={14} className="shrink-0" /> Añadir
-          </button>
-        </div>
-      </div>
+            <div className="flex shrink-0 gap-2">
+              {hasActiveAppointments && (
+                <button
+                  onClick={handleCancelDay}
+                  className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-glam border-[1.5px] border-amber/40 bg-amber-dim px-3 py-1.5 text-[12px] font-bold text-amber"
+                >
+                  <IconCalendarX size={14} className="shrink-0" /> Cancelar día
+                </button>
+              )}
+              <button
+                onClick={() => openChoice(undefined)}
+                className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-glam bg-rose px-3 py-1.5 text-[12px] font-bold text-white"
+              >
+                <IconPlus size={14} className="shrink-0" /> Añadir
+              </button>
+            </div>
+          </div>
 
-      <Timeline
-        date={selectedDate}
-        employeeFilter={employeeFilter}
-        onSelectAppointment={handleSelectAppointment}
-        onSelectBlock={handleSelectBlock}
-        onCreateAtTime={openChoice}
-      />
+          <Timeline
+            date={selectedDate}
+            employeeFilter={employeeFilter}
+            onSelectAppointment={handleSelectAppointment}
+            onSelectBlock={handleSelectBlock}
+            onCreateAtTime={openChoice}
+          />
+        </>
+      )}
 
       <AppointmentFormDrawer
-        key={`${activeAppointment?.id ?? 'new'}-${prefilledTime ?? ''}-${employeeFilter ?? ''}`}
+        key={`${activeAppointment?.id ?? 'new'}-${prefilledTime ?? ''}-${choiceEmployeeId ?? employeeFilter ?? ''}`}
         open={activeDrawer === 'form'}
         onClose={closeDrawer}
         editingAppointment={activeAppointment}
         initialDate={selectedDate}
         initialTime={prefilledTime}
-        initialEmployeeId={employeeFilter}
+        initialEmployeeId={choiceEmployeeId ?? employeeFilter}
       />
 
       <AppointmentDetailDrawer
@@ -247,7 +279,7 @@ export default function AgendaView() {
         date={selectedDate}
         editingBlock={editingBlock}
         initialStart={blockInitialStart}
-        initialEmployeeId={employeeFilter}
+        initialEmployeeId={choiceEmployeeId ?? employeeFilter}
       />
 
       <Drawer open={monthPickerOpen} onClose={() => setMonthPickerOpen(false)} title="Ir a una fecha">

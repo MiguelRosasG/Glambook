@@ -68,19 +68,27 @@ export function ConfirmSheet(): ReactNode {
       />
       <div
         className={[
-          'fixed inset-x-0 bottom-0 z-[901] mx-auto w-full max-w-[480px] rounded-t-glam-xl bg-bg-2 shadow-glam-lg transition-transform duration-300 ease-out',
-          'pb-[calc(20px+env(safe-area-inset-bottom,0px))]',
-          open ? 'translate-y-0' : 'translate-y-full',
+          'fixed inset-x-0 bottom-0 z-[901] mx-auto w-full max-w-[480px] rounded-t-glam-xl bg-bg-2 shadow-glam-lg',
+          'lg:inset-x-auto lg:bottom-auto lg:left-1/2 lg:top-1/2 lg:mx-0 lg:w-[420px] lg:rounded-glam-xl',
+          'transition-[transform,translate,scale,opacity] duration-300 ease-out',
+          'pb-[calc(20px+env(safe-area-inset-bottom,0px))] lg:pb-6',
+          !open ? 'pointer-events-none' : '',
+          open
+            ? 'translate-y-0 lg:-translate-x-1/2 lg:-translate-y-1/2'
+            : // opacity-0 también en móvil: la sombra del panel cerrado asomaba por
+              // el borde inferior de la pantalla (ver nota equivalente en Drawer).
+              'translate-y-full opacity-0 lg:-translate-x-1/2 lg:translate-y-[calc(-50%+1.25rem)] lg:scale-[0.98]',
         ].join(' ')}
       >
-        <div className="mx-auto mt-3 h-1 w-9 rounded-full bg-bg-4" />
+        <div className="mx-auto mt-3 h-1 w-9 rounded-full bg-bg-4 lg:hidden" />
         {options && (
           <>
             <div className="px-6 pb-2 pt-5">
               <h3 className="mb-1.5 text-[18px] font-bold text-text">{options.title}</h3>
               <p className="whitespace-pre-line text-[14px] leading-relaxed text-text-2">{options.message}</p>
             </div>
-            <div className="flex flex-col gap-2 px-5 pt-4">
+            {/* En escritorio los botones van en fila, confirmar a la derecha. */}
+            <div className="flex flex-col gap-2 px-5 pt-4 lg:flex-row-reverse">
               <button
                 onClick={handleConfirm}
                 className={[

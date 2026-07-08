@@ -45,12 +45,14 @@ export default function AgendaView() {
 
   // Filtro efectivo: si la profesional filtrada se elimina o se desactiva, se
   // vuelve a "Todas" en vez de dejar la agenda apuntando a un fantasma.
-  // En escritorio el filtro no aplica: las columnas por profesional YA separan
-  // las agendas (el filtro es un concepto del timeline móvil).
+  // En la vista día de escritorio el filtro no aplica (las columnas por
+  // profesional YA separan las agendas); en la vista semana y en móvil, sí.
   const isDesktop = useIsDesktop();
-  const mobileEmployeeFilter =
+  const viewMode = useUIStore((s) => s.agendaViewMode);
+  const setViewMode = useUIStore((s) => s.setAgendaViewMode);
+  const validatedEmployeeFilter =
     rawEmployeeFilter && employees.some((e) => e.id === rawEmployeeFilter && e.active) ? rawEmployeeFilter : null;
-  const employeeFilter = isDesktop ? null : mobileEmployeeFilter;
+  const employeeFilter = isDesktop && viewMode === 'day' ? null : validatedEmployeeFilter;
 
   const dayAppointments = useMemo(
     () =>
@@ -149,6 +151,24 @@ export default function AgendaView() {
     setBlockOpen(true);
   }
 
+  // Vista semana (escritorio): seleccionar/crear en otro día primero mueve la
+  // fecha seleccionada, para que los drawers (y la vuelta a vista día) apunten
+  // al día correcto.
+  function handleWeekSelectAppointment(appointment: Appointment, date: string) {
+    setSelectedDate(date);
+    handleSelectAppointment(appointment);
+  }
+
+  function handleWeekSelectBlock(block: TimeBlock, date: string) {
+    setSelectedDate(date);
+    handleSelectBlock(block);
+  }
+
+  function handleWeekCreate(date: string, time: string) {
+    setSelectedDate(date);
+    openChoice(time, validatedEmployeeFilter);
+  }
+
   function handleEdit(appointment: Appointment) {
     setPrefilledTime(undefined);
     setActiveAppointment(appointment);
@@ -191,6 +211,8 @@ export default function AgendaView() {
       {isDesktop ? (
         <AgendaDesktop
           date={selectedDate}
+          viewMode={viewMode}
+          onChangeViewMode={setViewMode}
           appointmentCount={dayAppointments.length}
           showCancelDay={hasActiveAppointments}
           onChangeDate={setSelectedDate}
@@ -200,6 +222,11 @@ export default function AgendaView() {
           onSelectAppointment={handleSelectAppointment}
           onSelectBlock={handleSelectBlock}
           onCreateAt={openChoice}
+          weekFilter={validatedEmployeeFilter}
+          onChangeWeekFilter={setAgendaEmployeeFilter}
+          onWeekSelectAppointment={handleWeekSelectAppointment}
+          onWeekSelectBlock={handleWeekSelectBlock}
+          onWeekCreateAt={handleWeekCreate}
         />
       ) : (
         <>

@@ -47,6 +47,14 @@ export function addDays(dateStr: string, days: number): string {
   return dateToStr(d);
 }
 
+/** Lunes de la semana a la que pertenece la fecha (string YYYY-MM-DD). */
+export function startOfWeek(dateStr: string): string {
+  const d = parseDate(dateStr);
+  const sinceMonday = (d.getDay() + 6) % 7; // getDay: 0=domingo
+  d.setDate(d.getDate() - sinceMonday);
+  return dateToStr(d);
+}
+
 /** Suma N semanas a una fecha dada (string YYYY-MM-DD) y devuelve el nuevo string. */
 export function addWeeks(dateStr: string, weeks: number): string {
   const d = parseDate(dateStr);

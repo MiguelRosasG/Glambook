@@ -17,6 +17,12 @@ interface UIState {
    */
   agendaEmployeeFilter: string | null;
   setAgendaEmployeeFilter: (employeeId: string | null) => void;
+  /**
+   * Modo de la agenda de rejilla (escritorio/tablet): día en columnas por
+   * profesional, o semana completa. En memoria: al reabrir se vuelve a 'day'.
+   */
+  agendaViewMode: 'day' | 'week';
+  setAgendaViewMode: (mode: 'day' | 'week') => void;
 }
 
 function loadStoredTheme(): ThemeMode {
@@ -49,4 +55,7 @@ export const useUIStore = create<UIState>((set) => ({
 
   agendaEmployeeFilter: null,
   setAgendaEmployeeFilter: (employeeId) => set({ agendaEmployeeFilter: employeeId }),
+
+  agendaViewMode: 'day',
+  setAgendaViewMode: (mode) => set({ agendaViewMode: mode }),
 }));

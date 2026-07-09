@@ -59,10 +59,9 @@ reutilizando stores/servicios/sync/tipos tal cual. Lo construido:
   `opacity-0` (su sombra asomaba como franja oscura sobre el BottomNav; se
   notaba más en Agenda por tener 6 drawers montados).
 
-**Pendiente de esta fase**: QA visual final en 390/820/1280 y claro/oscuro.
-Bloqueado en que int ahora exige confirmar email al registrarse y la cuenta de
-QA (`miguelrosasg09+qadesktop@gmail.com`) está sin confirmar (correo en el
-buzón del dueño). La 006 de equipo YA está ejecutada en int y prod.
+QA: la cuenta de QA de int es `miguelrosasg09+qadesktop@gmail.com` (int ya NO
+exige confirmar email: se desactivó "Confirm email", solo en int). Las
+migraciones 006, 007 y 008 están ejecutadas en int y prod.
 
 ### Siguientes proyectos acordados (08-07-2026, en este orden)
 
@@ -70,16 +69,18 @@ buzón del dueño). La 006 de equipo YA está ejecutada en int y prod.
    Día/Semana, semana con horario real por día (franjas no laborables
    sombreadas), drag & drop con validación de solapes/horario y estirar
    duración. Desde ahora todo se piensa para app Y web.
-2. **Tiempo real entre dispositivos** — CÓDIGO HECHO (09-07-2026):
+2. ~~**Tiempo real entre dispositivos**~~ HECHO y verificado (09-07-2026):
    `realtimeService` + `useRealtimeSync` (Supabase Realtime empuja el
-   runFullSync existente, debounce 800ms, resync al reconectar). **PASO MANUAL
-   PENDIENTE: ejecutar `docs/migrations/007_realtime.sql` en int y prod**; sin
-   ella no llegan eventos (la app funciona igual que antes, sin error).
-3. **Reserva online pública**: ruta pública sin login (`/reserva/<slug>`) en la
-   misma web + 2 Edge Functions (disponibilidad y crear cita). La cita entra
-   como "Pendiente"; la ficha de clienta se crea/casa por teléfono. SIN cuentas
-   de cliente y SIN nada de pagos (decisión del dueño: no habrá funcionalidad
-   de cobro/suscripciones).
+   runFullSync existente, debounce 800ms, resync al reconectar). Migración 007
+   ejecutada en int y prod.
+3. **Reserva online pública** — CÓDIGO HECHO (09-07-2026): página pública
+   `/reserva/<slug>` sin login (rama por pathname en App.tsx), Ajustes →
+   Reserva online (slug autogenerado + copiar enlace, en el jsonb de config),
+   Edge Functions `booking-availability` y `booking-create` (desplegadas en
+   int con --no-verify-jwt; PENDIENTE desplegarlas en prod al publicar la
+   web). La cita entra como "Pendiente"; la ficha de clienta se crea/casa por
+   teléfono. SIN cuentas de cliente y SIN nada de pagos (decisión del dueño).
+   Migración 008 (índice único del slug) ejecutada en int y prod.
 4. Publicar la web en un dominio (hosting + redirects de auth) — pendiente de
    decidir hosting.
 

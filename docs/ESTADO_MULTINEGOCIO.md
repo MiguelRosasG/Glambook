@@ -73,14 +73,18 @@ migraciones 006, 007 y 008 están ejecutadas en int y prod.
    `realtimeService` + `useRealtimeSync` (Supabase Realtime empuja el
    runFullSync existente, debounce 800ms, resync al reconectar). Migración 007
    ejecutada en int y prod.
-3. **Reserva online pública** — CÓDIGO HECHO (09-07-2026): página pública
-   `/reserva/<slug>` sin login (rama por pathname en App.tsx), Ajustes →
-   Reserva online (slug autogenerado + copiar enlace, en el jsonb de config),
-   Edge Functions `booking-availability` y `booking-create` (desplegadas en
-   int con --no-verify-jwt; PENDIENTE desplegarlas en prod al publicar la
-   web). La cita entra como "Pendiente"; la ficha de clienta se crea/casa por
-   teléfono. SIN cuentas de cliente y SIN nada de pagos (decisión del dueño).
-   Migración 008 (índice único del slug) ejecutada en int y prod.
+3. ~~**Reserva online pública**~~ HECHO y verificado en prod (09-07-2026):
+   página pública `/reserva/<slug>` sin login (rama por pathname en App.tsx),
+   Ajustes → Reserva online (slug autogenerado + copiar enlace, en el jsonb de
+   config), Edge Functions `booking-availability` y `booking-create`
+   (desplegadas en int Y prod con --no-verify-jwt). La cita entra como
+   "Pendiente"; la ficha de clienta se crea/casa por teléfono. SIN cuentas de
+   cliente y SIN nada de pagos. Migraciones 008 (índice único del slug) y 009
+   (GRANT a service_role: sin él las Edge Functions daban "permission denied
+   for table config" en prod y la reserva fallaba) ejecutadas en int y prod.
+   `findBusinessBySlug` es tolerante a bookingEnabled texto/booleano y a
+   mayúsculas/espacios en el slug. El enlace real para Instagram nace al
+   publicar la web (hoy el slug apunta a localhost).
 4. Publicar la web en un dominio (hosting + redirects de auth) — pendiente de
    decidir hosting.
 

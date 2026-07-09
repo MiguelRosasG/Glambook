@@ -40,19 +40,35 @@ export function workingRangeFor(configData: any, dateStr: string): { start: numb
   return { start: timeToMinutes(day.start), end: timeToMinutes(day.end) };
 }
 
-/** Negocio con la reserva online activa, localizado por su slug público. */
+/** La reserva está activa tanto si se guardó como booleano true como si por
+ * alguna vía quedó el texto "true" (tolerante a datos heredados). */
+function bookingIsEnabled(v: unknown): boolean {
+  return v === true || v === 'true';
+}
+
+/** Negocio con la reserva online activa, localizado por su slug público.
+ *
+ * NO usa maybeSingle (revienta con varias filas) NI se fía solo del filtro de
+ * la BBDD: trae los negocios con la reserva activada y confirma el slug en JS,
+ * insensible a mayúsculas y espacios. Así es correcto aunque haya muchos
+ * negocios y tolerante a cómo se haya guardado el dato. */
 export async function findBusinessBySlug(
   admin: any,
   slug: string,
 ): Promise<{ userId: string; data: any } | null> {
-  if (typeof slug !== 'string' || !/^[a-z0-9-]{3,40}$/.test(slug)) return null;
-  const { data, error } = await admin
-    .from('config')
-    .select('user_id, data')
-    .eq('data->>bookingSlug', slug)
-    .maybeSingle();
-  if (error || !data || data.data?.bookingEnabled !== true) return null;
-  return { userId: data.user_id, data: data.data };
+  if (typeof slug !== 'string') return null;
+  const wanted = slug.trim().toLowerCase();
+  if (!/^[a-z0-9-]{3,40}$/.test(wanted)) return null;
+
+  const { data, error } = await admin.from('config').select('user_id, data').not('data->>bookingSlug', 'is', null);
+  if (error || !Array.isArray(data)) return null;
+  const row = data.find(
+    (r: any) =>
+      bookingIsEnabled(r?.data?.bookingEnabled) &&
+      typeof r?.data?.bookingSlug === 'string' &&
+      r.data.bookingSlug.trim().toLowerCase() === wanted,
+  );
+  return row ? { userId: row.user_id, data: row.data } : null;
 }
 
 export interface Occupation {

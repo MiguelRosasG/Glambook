@@ -200,6 +200,9 @@ begin
       t || '_own', t
     );
     execute format('grant all on table public.%I to authenticated;', t);
+    -- service_role (Edge Functions públicas de reserva): salta RLS, pero
+    -- necesita el GRANT igualmente. Ver docs/migrations/009_service_role_grants.sql.
+    execute format('grant all on table public.%I to service_role;', t);
   end loop;
 end $$;
 

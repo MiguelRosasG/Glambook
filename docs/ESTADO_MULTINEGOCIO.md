@@ -85,8 +85,32 @@ migraciones 006, 007 y 008 están ejecutadas en int y prod.
    `findBusinessBySlug` es tolerante a bookingEnabled texto/booleano y a
    mayúsculas/espacios en el slug. El enlace real para Instagram nace al
    publicar la web (hoy el slug apunta a localhost).
-4. Publicar la web en un dominio (hosting + redirects de auth) — pendiente de
-   decidir hosting.
+4. Publicar la web en un dominio. Hosting decidido: **Vercel** (`vercel.json`
+   con rewrite de SPA ya en el repo). Faltan pasos manuales: importar el repo
+   en Vercel, poner las 2 env vars de Supabase prod, y añadir la URL pública a
+   las Redirect URLs de Supabase prod + a los orígenes/redirects de Google
+   OAuth. Ver orden completo de lanzamiento en la memoria del proyecto.
+
+### Retoques pequeños pendientes (opcionales, ofrecidos y en pausa a 09-07-2026)
+
+Ninguno es bloqueante; el dueño no ha decidido aún si los quiere:
+- **Enlace de reservas editable**: hoy el slug se autogenera una vez y se
+  congela (a propósito, para no romper enlaces publicados). Ofrecido: un campo
+  en Ajustes → Reserva online para editarlo a mano, con aviso de que cambiarlo
+  rompe los enlaces ya compartidos (patrón Fresha/Booksy).
+- **Aviso "termina después del cierre" en la agenda de la dueña**: hoy su
+  agenda (TimeSlotSelect) la deja reservar hasta/pasado el cierre a propósito
+  (flexibilidad del negocio); solo bloquea solapes. Ofrecido: un aviso NO
+  bloqueante cuando una cita termina tras la hora de cierre. (La reserva
+  pública sí es estricta: el último hueco deja hueco para la duración entera.)
+
+## Notas de monetización y lanzamiento
+
+- **Stripe SÍ es el modelo de ingresos** (suscripción tras trial de 14 días).
+  El "no pagos" de días atrás era solo sobre no construir features de pago
+  nuevas (p. ej. WhatsApp automático), no sobre el cobro por suscripción, que
+  ya está programado. Se enciende en prod al final del lanzamiento (necesita el
+  dominio real). Guía: `docs/MONETIZACION_STRIPE.md`.
 
 ## Endurecimiento pre-lanzamiento (05-07-2026): CÓDIGO HECHO + DESPLEGADO EN PROD
 

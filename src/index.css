@@ -30,21 +30,24 @@
  */
 
 @theme {
-  --color-bg: #faf9f7;
+  /* Rediseño neutro/unisex (rama rediseno-neutro): neutros fríos y limpios,
+     acento pizarra (slate). El token sigue llamándose "rose" para no renombrar
+     ~100 usos por toda la app; ahora contiene el gris azulado de marca. */
+  --color-bg: #f4f5f7;
   --color-bg-2: #ffffff;
-  --color-bg-3: #f3f1ee;
-  --color-bg-4: #eae7e2;
+  --color-bg-3: #eceef1;
+  --color-bg-4: #dee2e7;
 
-  --color-border: rgba(0, 0, 0, 0.08);
-  --color-border-2: rgba(0, 0, 0, 0.14);
+  --color-border: rgba(20, 28, 46, 0.10);
+  --color-border-2: rgba(20, 28, 46, 0.17);
 
-  --color-text: #1a1814;
-  --color-text-2: #6b6560;
-  --color-text-3: #a09890;
+  --color-text: #171a21;
+  --color-text-2: #545b66;
+  --color-text-3: #929aa5;
 
-  --color-rose: #c9687a;
-  --color-rose-dim: #fdf0f2;
-  --color-rose-mid: #f0c4cb;
+  --color-rose: #5c6f8f;
+  --color-rose-dim: #eef0f4;
+  --color-rose-mid: #c3ccdb;
 
   --color-gold: #b8975a;
   --color-gold-dim: #fdf6ec;
@@ -68,41 +71,48 @@
   --radius-glam-lg: 18px;
   --radius-glam-xl: 24px;
 
-  --shadow-glam: 0 2px 16px rgba(0, 0, 0, 0.07);
-  --shadow-glam-lg: 0 8px 32px rgba(0, 0, 0, 0.12);
-  /* Sombra del FAB: recogida y teñida del rosa de marca. La glam-lg (32px de
-     negro difuso) manchaba la barra inferior en las pestañas con botón "+". */
+  /* Sombras más crujientes/definidas (menos difuminado, doble capa) para el
+     look limpio y "marcado" tipo Fresha/Booksy. */
+  --shadow-glam: 0 1px 2px rgba(16, 24, 40, 0.06), 0 2px 6px rgba(16, 24, 40, 0.08);
+  --shadow-glam-lg: 0 2px 4px rgba(16, 24, 40, 0.06), 0 10px 24px rgba(16, 24, 40, 0.12);
+  /* Sombra del FAB: recogida y teñida del acento de marca. */
   --shadow-glam-fab: 0 4px 14px color-mix(in srgb, var(--color-rose) 45%, transparent);
 
-  --font-sans: 'Nunito', system-ui, sans-serif;
-  --font-display: 'Playfair Display', serif;
+  /* Tipografía de sistema: limpia, moderna, unisex, sin dependencias. Sustituye
+     al par Nunito (redondeado) + Playfair (serif editorial), que daban un aire
+     más "belleza femenina". Títulos y cuerpo comparten familia (se distinguen
+     por peso/tamaño), como en Fresha/Booksy. */
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-display: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
 }
 
 /* Modo oscuro: misma técnica que la PWA original, una clase en <html> */
 .dark {
-  --color-bg: #0e0e0f;
-  --color-bg-2: #161618;
-  --color-bg-3: #1e1e21;
-  --color-bg-4: #28282d;
+  --color-bg: #0f1114;
+  --color-bg-2: #17191d;
+  --color-bg-3: #1f2127;
+  --color-bg-4: #292d34;
 
-  --color-border: rgba(255, 255, 255, 0.07);
-  --color-border-2: rgba(255, 255, 255, 0.13);
+  --color-border: rgba(255, 255, 255, 0.08);
+  --color-border-2: rgba(255, 255, 255, 0.15);
 
-  --color-text: #ececec;
-  --color-text-2: #8e8e99;
-  --color-text-3: #52525c;
+  --color-text: #e8eaed;
+  --color-text-2: #969da8;
+  --color-text-3: #596170;
 
-  --color-rose-dim: #2a1120;
-  --color-rose-mid: #4a1e30;
-  --color-gold-dim: #1f1709;
-  --color-green-dim: #0c1f17;
+  /* Acento pizarra igual que en claro (funciona sobre fondo oscuro con texto
+     blanco en botones). Solo cambian los tintes de fondo tenues. */
+  --color-rose-dim: #1c2531;
+  --color-rose-mid: #33465e;
+  --color-gold-dim: #241b0c;
+  --color-green-dim: #0d1f18;
   --color-blue-dim: #111c2e;
-  --color-amber-dim: #221508;
-  --color-red-dim: #260d13;
+  --color-amber-dim: #241708;
+  --color-red-dim: #26121a;
   --color-purple-dim: #1a1528;
 
-  --shadow-glam: 0 2px 20px rgba(0, 0, 0, 0.45);
-  --shadow-glam-lg: 0 8px 40px rgba(0, 0, 0, 0.65);
+  --shadow-glam: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.5);
+  --shadow-glam-lg: 0 10px 30px rgba(0, 0, 0, 0.6);
 }
 
 html {

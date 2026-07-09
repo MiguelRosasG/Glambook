@@ -302,7 +302,7 @@ export default function SettingsView() {
         <SettingsGroup>
           <SettingsRow
             icon={<IconBuildingStore size={20} />}
-            iconColor="#c9687a"
+            iconColor="#5c6f8f"
             title="Datos del negocio"
             subtitle={config.businessName}
             onClick={() => setBusinessOpen(true)}
@@ -491,7 +491,7 @@ export default function SettingsView() {
           <SettingsGroup>
             <SettingsRow
               icon={<IconCreditCard size={20} />}
-              iconColor="#c9687a"
+              iconColor="#5c6f8f"
               title={billing.title}
               subtitle={billing.subtitle}
               trailing={

@@ -9,7 +9,7 @@ import type { ReactNode } from 'react';
 export function AppLogo({ size = 60, icon }: { size?: number; icon?: ReactNode }) {
   return (
     <div
-      className="flex items-center justify-center rounded-glam-lg bg-gradient-to-br from-rose to-[#a84d61] text-white shadow-glam-lg"
+      className="flex items-center justify-center rounded-glam-lg bg-gradient-to-br from-rose to-[#3d4d68] text-white shadow-glam-lg"
       style={{ width: size, height: size }}
     >
       {icon ?? <IconSparkles size={Math.round(size * 0.5)} stroke={1.75} />}

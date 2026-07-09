@@ -104,6 +104,23 @@ Ninguno es bloqueante; el dueño no ha decidido aún si los quiere:
   bloqueante cuando una cita termina tras la hora de cierre. (La reserva
   pública sí es estricta: el último hueco deja hueco para la duración entera.)
 
+## Login con Google en el APK de prod (09-07-2026): RESUELTO
+
+El login con Google fallaba en el APK de prod (tras autenticar, Chrome se
+quedaba en una URL de localhost con `?code=...` y ERR_CONNECTION_REFUSED). Causa:
+al Supabase de prod le FALTABAN los deep links en Authentication → URL
+Configuration → Redirect URLs. Se añadieron y quedó arreglado (sin recompilar,
+es config de servidor):
+- `com.glambook.app://login-callback`
+- `com.glambook.app://reset-callback`
+- `com.glambook.app://billing-callback`
+
+Recordatorio para la migración a la cuenta nueva y para publicar la web: estas
+3 Redirect URLs hay que volver a ponerlas en el Supabase nuevo, y añadir además
+la URL web pública (dominio/Vercel) cuando exista. El APK de prod se genera con
+`npm run build` + `npx cap sync android` + `gradlew assembleDebug` (JDK de
+Android Studio en JAVA_HOME); sale en app/build/outputs/apk/debug/app-debug.apk.
+
 ## Notas de monetización y lanzamiento
 
 - **Stripe SÍ es el modelo de ingresos** (suscripción tras trial de 14 días).

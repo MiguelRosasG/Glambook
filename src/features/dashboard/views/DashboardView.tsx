@@ -7,6 +7,7 @@ import {
   TodayAlerts,
   FreeSlotsBanner,
   TodayAppointmentsList,
+  BookingRequestsCard,
 } from '../components';
 import {
   AppointmentFormDrawer,
@@ -74,6 +75,9 @@ export default function DashboardView() {
           </div>
 
           <NextAppointmentBanner onSelect={handleSelectAppointment} />
+
+          {/* Solicitudes de reserva pendientes de confirmar (se auto-oculta si no hay). */}
+          <BookingRequestsCard />
 
           {/* Bento: "Previsto hoy" ocupa las 2 columnas como pieza destacada, y debajo
               las dos mini-stats. Un único bloque cohesionado en vez de cajas apiladas. */}

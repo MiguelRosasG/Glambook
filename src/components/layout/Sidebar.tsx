@@ -6,6 +6,7 @@ import { SyncBadge } from './SyncBadge';
 import { AppLogo } from '@/components/ui';
 import { useConfigStore } from '@/store/useConfigStore';
 import { useFabStore } from '@/store/useFabStore';
+import { useBookingRequests } from '@/features/appointments/hooks/useBookingRequests';
 
 interface SidebarProps {
   /** Si es true, la vista activa escucha el FAB (Inicio y Agenda) y el botón "Nueva cita" lo dispara directamente. */
@@ -23,6 +24,7 @@ export function Sidebar({ fabActive }: SidebarProps) {
   const businessName = useConfigStore((s) => s.config.businessName);
   const pressFab = useFabStore((s) => s.pressFab);
   const navigate = useNavigate();
+  const requestCount = useBookingRequests().length;
 
   // El botón está SIEMPRE (si apareciera y desapareciera según la pestaña, el
   // menú daría saltos). En vistas que no escuchan el FAB lleva a la Agenda con
@@ -60,7 +62,13 @@ export function Sidebar({ fabActive }: SidebarProps) {
       <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-4">
         {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
           <NavLink key={to} to={to} end={to === '/'} className={navItemClass}>
-            <Icon size={20} /> {label}
+            <Icon size={20} /> <span className="flex-1">{label}</span>
+            {/* Badge de solicitudes de reserva pendientes en la pestaña Agenda. */}
+            {to === '/agenda' && requestCount > 0 && (
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-red px-1.5 text-[11px] font-bold leading-none text-white">
+                {requestCount}
+              </span>
+            )}
           </NavLink>
         ))}
       </nav>

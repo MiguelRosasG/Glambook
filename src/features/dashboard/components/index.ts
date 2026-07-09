@@ -7,5 +7,6 @@ export * from './RescheduleBanner';
 export * from './WinBackBanner';
 export * from './TomorrowReminders';
 export * from './TodayAlerts';
+export * from './BookingRequestsCard';
 export * from './FreeSlotsBanner';
 export * from './TodayAppointmentsList';

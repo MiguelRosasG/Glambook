@@ -5,6 +5,7 @@ import {
   TodayAlerts,
   FreeSlotsBanner,
   TodayAppointmentsList,
+  BookingRequestsCard,
 } from '..';
 import { PageHeader, todayLongLabel } from '@/components/layout';
 import type { Appointment } from '@/types';
@@ -25,6 +26,9 @@ export function DashboardDesktop({ greeting, greetingEmoji, onSelectAppointment 
   return (
     <div className="flex flex-col gap-4 pb-6 pt-4">
       <PageHeader title={`${greeting} ${greetingEmoji}`} subtitle={todayLongLabel()} />
+
+      {/* Solicitudes a ancho completo arriba: es lo más urgente del día. */}
+      <BookingRequestsCard />
 
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,420px)] items-start">
         <div className="flex min-w-0 flex-col gap-4">

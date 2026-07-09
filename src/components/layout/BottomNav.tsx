@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom';
 import { IconHome2, IconCalendar, IconUsers, IconChartBar } from '@tabler/icons-react';
+import { useBookingRequests } from '@/features/appointments/hooks/useBookingRequests';
 
 /** Pestañas principales de la app. Las comparte el Sidebar de escritorio. */
 export const NAV_ITEMS = [
@@ -14,6 +15,7 @@ export const NAV_ITEMS = [
  * Usa NavLink de React Router para resaltar automáticamente la pestaña activa.
  */
 export function BottomNav() {
+  const requestCount = useBookingRequests().length;
   return (
     <nav
       // Cristal contenido: barra translúcida con desenfoque del contenido que
@@ -30,11 +32,17 @@ export function BottomNav() {
                 {/* Píldora activa (estilo Material 3): resalta la pestaña sin gritar. */}
                 <span
                   className={[
-                    'flex h-7 w-14 items-center justify-center rounded-full transition-colors',
+                    'relative flex h-7 w-14 items-center justify-center rounded-full transition-colors',
                     isActive ? 'bg-rose-dim text-rose' : 'text-text-3',
                   ].join(' ')}
                 >
                   <Icon size={22} />
+                  {/* Badge de solicitudes de reserva pendientes en la pestaña Agenda. */}
+                  {to === '/agenda' && requestCount > 0 && (
+                    <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red px-1 text-[10px] font-bold leading-none text-white">
+                      {requestCount}
+                    </span>
+                  )}
                 </span>
                 <span
                   className={['text-[11px] font-bold transition-colors', isActive ? 'text-rose' : 'text-text-3'].join(' ')}

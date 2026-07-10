@@ -91,6 +91,28 @@ migraciones 006, 007 y 008 están ejecutadas en int y prod.
    las Redirect URLs de Supabase prod + a los orígenes/redirects de Google
    OAuth. Ver orden completo de lanzamiento en la memoria del proyecto.
 
+## Rediseño visual (rama `rediseno-neutro`, en curso a 10-07-2026)
+
+Renovación de estilo inspirada en referencias del dueño (look moderno tipo
+Fresha/Booksy). YA HECHO en la rama (no en `main` todavía): paleta neutra +
+acento cálido con GRADIENTE (terracota `#d97350→#e59a6b`), tipografía de
+sistema, nav flotante en píldora con glass, tarjetas agrupadas, cabecera de
+perfil de negocio en Ajustes, pestaña **Negocio** (servicios/equipo/reserva
+sacados de Ajustes), bandeja de **solicitudes de reserva** en Inicio + badge,
+sidebar como tarjeta flotante, hero y KPIs, tarjetas "dinero" en verde, y un
+**selector de color** en Ajustes (Terracota/Rosa/Ámbar/Salvia) que cambia el
+acento en vivo (data-accent en :root + tokens que derivan con color-mix).
+
+PENDIENTE del rediseño antes de pasarlo a `main`:
+- **Bug móvil**: en algunos modales/drawers, al abrirse en el móvil la parte de
+  abajo queda demasiado pegada al borde inferior (falta respetar el safe-area
+  inset inferior en el pie del Drawer/BottomSheet). Corregir.
+- **Mejora 3**: Inicio como centro de acción con accesos rápidos.
+- **QA visual** del resto de vistas en el estilo nuevo (agenda día/semana,
+  clientes, ficha, negocio, reserva pública, login, onboarding) en claro/oscuro
+  y en las 4 paletas; revisar contraste del texto blanco sobre ámbar/salvia.
+- Merge a `main` + regenerar APK final cuando esté redondo.
+
 ### Retoques pequeños pendientes (opcionales, ofrecidos y en pausa a 09-07-2026)
 
 Ninguno es bloqueante; el dueño no ha decidido aún si los quiere:

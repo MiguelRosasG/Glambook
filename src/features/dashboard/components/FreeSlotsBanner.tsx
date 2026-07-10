@@ -15,7 +15,8 @@ const MIN_SLOT_MINUTES = 30;
  * el tiempo muerto: en vez de dejar pasar un hueco vacío, lo ofreces. Reutiliza
  * el cálculo de huecos del timeline de la Agenda.
  */
-export function FreeSlotsBanner() {
+/** `bare`: sin el margen lateral (px-5), para colocarla dentro de una rejilla. */
+export function FreeSlotsBanner({ bare = false }: { bare?: boolean }) {
   const today = todayStr();
   const { entries, isDayOpen } = useDayTimeline(today);
   const freeSlotsTemplate = useConfigStore((s) => s.config.messageTemplates.freeSlots);
@@ -39,9 +40,9 @@ export function FreeSlotsBanner() {
   }
 
   return (
-    <div className="px-5">
-      <div className="overflow-hidden rounded-glam border border-border bg-bg-2">
-        <div className="flex items-center gap-3 p-3">
+    <div className={bare ? 'h-full' : 'px-5'}>
+      <div className="h-full overflow-hidden rounded-glam-lg border border-border bg-bg-2 shadow-glam">
+        <div className="flex h-full items-center gap-3 p-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-glam bg-blue-dim text-blue">
             <IconClockHour4 size={18} />
           </div>
@@ -55,7 +56,7 @@ export function FreeSlotsBanner() {
           </div>
           <button
             onClick={handleShare}
-            className="flex shrink-0 items-center gap-1 rounded-glam bg-rose px-3 py-1.5 text-[12px] font-bold text-white transition-colors active:bg-rose/90"
+            className="flex shrink-0 items-center gap-1 rounded-glam bg-accent-grad px-3 py-1.5 text-[12px] font-bold text-white transition active:brightness-95"
           >
             <IconShare size={14} /> Compartir
           </button>

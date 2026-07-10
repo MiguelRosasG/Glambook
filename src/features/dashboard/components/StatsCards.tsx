@@ -33,7 +33,7 @@ export function StatsCards() {
   return (
     <>
       {items.map((item) => (
-        <div key={item.label} className="rounded-glam-lg border border-border bg-bg-2 p-3.5 shadow-glam">
+        <div key={item.label} className="h-full rounded-glam-lg border border-border bg-bg-2 p-3.5 shadow-glam">
           <div className={['mb-2 flex h-8 w-8 items-center justify-center rounded-[9px]', item.iconBg].join(' ')}>
             {item.icon}
           </div>

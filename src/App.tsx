@@ -190,6 +190,7 @@ function App() {
   const userId = useAuthStore((s) => s.user?.id ?? null);
   const passwordRecovery = useAuthStore((s) => s.passwordRecovery);
   const theme = useUIStore((s) => s.theme);
+  const accent = useUIStore((s) => s.accent);
 
   // Escucha de sesión: una sola vez. init() devuelve su propia limpieza.
   useEffect(() => useAuthStore.getState().init(), []);
@@ -201,6 +202,11 @@ function App() {
     const isDark = theme === 'dark' || (theme === 'system' && prefersDark);
     root.classList.toggle('dark', isDark);
   }, [theme]);
+
+  // Aplica la paleta de acento elegida (color principal) al <html>.
+  useEffect(() => {
+    document.documentElement.dataset.accent = accent;
+  }, [accent]);
 
   // Página PÚBLICA de reserva (/reserva/<slug>): sin login, sin stores del
   // negocio. Se decide por el pathname en el arranque; una clienta nunca

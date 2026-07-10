@@ -41,7 +41,7 @@ export function Sidebar({ fabActive }: SidebarProps) {
     ].join(' ');
 
   return (
-    <aside className="hidden w-64 shrink-0 flex-col border-r border-border bg-bg-2 lg:flex">
+    <aside className="hidden w-64 shrink-0 flex-col lg:flex lg:m-3 lg:h-[calc(100%-1.5rem)] lg:rounded-glam-xl lg:border lg:border-border lg:bg-bg-2/80 lg:shadow-glam-lg lg:backdrop-blur-xl">
       <div className="flex items-center gap-3 px-5 pb-5 pt-6">
         <AppLogo size={40} />
         <div className="min-w-0">
@@ -53,7 +53,7 @@ export function Sidebar({ fabActive }: SidebarProps) {
       <div className="px-4 pb-4">
         <button
           onClick={handleNewAppointment}
-          className="flex w-full items-center justify-center gap-2 rounded-glam bg-rose py-2.5 text-[14px] font-bold text-white shadow-glam transition-opacity hover:opacity-90 active:opacity-80"
+          className="flex w-full items-center justify-center gap-2 rounded-glam bg-accent-grad py-2.5 text-[14px] font-bold text-white shadow-glam transition-opacity hover:opacity-90 active:opacity-80"
         >
           <IconPlus size={18} /> Nueva cita
         </button>

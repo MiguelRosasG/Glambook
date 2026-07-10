@@ -30,26 +30,22 @@ export function DashboardDesktop({ greeting, greetingEmoji, onSelectAppointment 
       {/* Solicitudes a ancho completo arriba: es lo más urgente del día. */}
       <BookingRequestsCard />
 
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,420px)] items-start">
-        <div className="flex min-w-0 flex-col gap-4">
-          <NextAppointmentBanner onSelect={onSelectAppointment} />
-          <div className="px-5">
-            <h3 className="mb-2.5 text-[13px] font-bold uppercase tracking-wide text-text-3">Citas de hoy</h3>
-          </div>
-          <TodayAppointmentsList onSelectAppointment={onSelectAppointment} />
-        </div>
+      {/* Hero a ancho completo. */}
+      <NextAppointmentBanner onSelect={onSelectAppointment} />
 
-        <div className="flex min-w-0 flex-col gap-4">
-          <div className="grid grid-cols-2 gap-3 px-5">
-            <div className="col-span-2">
-              <TodayMoneyCard />
-            </div>
-            <StatsCards />
-          </div>
-          <TodayAlerts />
-          <FreeSlotsBanner />
-        </div>
+      {/* Fila de KPIs: Previsto hoy (verde) · Citas hoy · Esta semana · Huecos. */}
+      <div className="grid grid-cols-[1.4fr_1fr_1fr_1.8fr] items-stretch gap-4 px-5">
+        <TodayMoneyCard />
+        <StatsCards />
+        <FreeSlotsBanner bare />
       </div>
+
+      <div className="px-5 pt-1">
+        <h3 className="mb-2.5 text-[13px] font-bold uppercase tracking-wide text-text-3">Citas de hoy</h3>
+      </div>
+      <TodayAppointmentsList onSelectAppointment={onSelectAppointment} />
+
+      <TodayAlerts />
     </div>
   );
 }

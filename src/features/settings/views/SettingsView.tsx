@@ -3,6 +3,7 @@ import {
   IconBuildingStore,
   IconClock,
   IconPalette,
+  IconBrush,
   IconBrandWhatsapp,
   IconDownload,
   IconDeviceFloppy,
@@ -32,6 +33,7 @@ import {
   BusinessInfoDrawer,
   WorkingHoursDrawer,
   ThemeSelector,
+  AccentSelector,
   MessageTemplatesDrawer,
 } from '../components';
 import { exportClientsToCsv } from '../services/clientsExport';
@@ -334,6 +336,17 @@ export default function SettingsView() {
           </div>
         </div>
         <ThemeSelector />
+
+        <div className="mb-3 mt-5 flex items-center gap-3.5">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-glam bg-rose-dim text-rose">
+            <IconBrush size={20} />
+          </div>
+          <div>
+            <div className="text-[14px] font-bold text-text">Color principal</div>
+            <div className="mt-0.5 text-[12px] text-text-3">Elige el color de acento de la app</div>
+          </div>
+        </div>
+        <AccentSelector />
       </SettingsSection>
 
       <SettingsSection title="Recordatorios">

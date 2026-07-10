@@ -41,7 +41,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
         </p>
         <button
           onClick={this.handleReload}
-          className="rounded-glam bg-rose px-5 py-2.5 text-[14px] font-bold text-white active:bg-rose/90"
+          className="rounded-glam bg-accent-grad px-5 py-2.5 text-[14px] font-bold text-white active:brightness-95"
         >
           Reiniciar
         </button>

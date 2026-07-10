@@ -52,6 +52,8 @@ export const dataKeys = {
 export const STORAGE_KEYS = {
   // Preferencias no-datos: se comparten entre entornos y usuarios a propósito (cosméticas).
   THEME: 'nn_theme',
+  /** Paleta de acento elegida (terracota/rosa/ambar/salvia). Ver useUIStore. */
+  ACCENT: 'nn_accent',
   /** Marca de tiempo (epoch ms) de la última copia de seguridad descargada. */
   LAST_BACKUP_AT: 'nn_last_backup_at',
 } as const;

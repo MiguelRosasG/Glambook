@@ -3,9 +3,16 @@ import { STORAGE_KEYS } from '@/config/storageKeys';
 import type { ThemeMode } from '@/types';
 import { todayStr } from '@/utils/dateUtils';
 
+/** Paletas de acento seleccionables en Ajustes (cambian el color principal). */
+export type AccentPalette = 'terracota' | 'rosa' | 'ambar' | 'salvia';
+const ACCENTS: AccentPalette[] = ['terracota', 'rosa', 'ambar', 'salvia'];
+
 interface UIState {
   theme: ThemeMode;
   setTheme: (theme: ThemeMode) => void;
+  /** Paleta de acento (color principal). Cosmética; persiste en localStorage. */
+  accent: AccentPalette;
+  setAccent: (accent: AccentPalette) => void;
   /** Fecha actualmente seleccionada en la Agenda (YYYY-MM-DD). */
   selectedDate: string;
   setSelectedDate: (date: string) => void;
@@ -33,6 +40,15 @@ function loadStoredTheme(): ThemeMode {
   }
 }
 
+function loadStoredAccent(): AccentPalette {
+  try {
+    const v = localStorage.getItem(STORAGE_KEYS.ACCENT) as AccentPalette | null;
+    return v && ACCENTS.includes(v) ? v : 'terracota';
+  } catch {
+    return 'terracota';
+  }
+}
+
 /**
  * Estado de UI que no es "datos de negocio" pero necesita ser global:
  * tema visual y fecha seleccionada en la agenda. El tema persiste aparte
@@ -48,6 +64,16 @@ export const useUIStore = create<UIState>((set) => ({
       /* noop */
     }
     set({ theme });
+  },
+
+  accent: loadStoredAccent(),
+  setAccent: (accent) => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.ACCENT, accent);
+    } catch {
+      /* noop */
+    }
+    set({ accent });
   },
 
   selectedDate: todayStr(),

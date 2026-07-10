@@ -45,12 +45,15 @@
   --color-text-2: #545b66;
   --color-text-3: #929aa5;
 
-  /* Acento cálido (coral): base neutra gris + acento cálido, el punto elegido
-     (moderno y con calorcito, pero sigue siendo unisex). El token conserva el
-     nombre "rose" para no renombrar ~100 usos. */
-  --color-rose: #e0714c;
-  --color-rose-dim: #fdf1eb;
-  --color-rose-mid: #f4c9b6;
+  /* Acento con GRADIENTE (base neutra + acento cálido). El token conserva el
+     nombre "rose" para no renombrar ~100 usos: --color-rose es el inicio del
+     degradado (y el color sólido de textos/pastillas), --color-rose-2 el fin.
+     Los tintes (dim/mid) se derivan con color-mix sobre la superficie, así se
+     adaptan solos al tema Y a la paleta elegida en Ajustes. */
+  --color-rose: #d97350;
+  --color-rose-2: #e59a6b;
+  --color-rose-dim: color-mix(in srgb, var(--color-rose) 13%, var(--color-bg-2));
+  --color-rose-mid: color-mix(in srgb, var(--color-rose) 42%, var(--color-bg-2));
 
   --color-gold: #b8975a;
   --color-gold-dim: #fdf6ec;
@@ -104,10 +107,8 @@
   --color-text-2: #969da8;
   --color-text-3: #596170;
 
-  /* Acento coral igual que en claro (funciona sobre fondo oscuro con texto
-     blanco en botones). Solo cambian los tintes de fondo tenues. */
-  --color-rose-dim: #2c1810;
-  --color-rose-mid: #4d2c1d;
+  /* El acento (rose) y sus tintes se derivan solos (color-mix sobre la
+     superficie oscura), no hace falta redefinirlos aquí. */
   --color-gold-dim: #241b0c;
   --color-green-dim: #0d1f18;
   --color-blue-dim: #111c2e;
@@ -117,6 +118,27 @@
 
   --shadow-glam: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.5);
   --shadow-glam-lg: 0 10px 30px rgba(0, 0, 0, 0.6);
+}
+
+/* Paletas de acento seleccionables en Ajustes. Solo definen el par del
+   degradado; los tintes se derivan solos. data-accent lo pone App.tsx.
+   'terracota' es el valor por defecto (los tokens de :root de arriba). */
+:root[data-accent='rosa'] {
+  --color-rose: #d16a86;
+  --color-rose-2: #e59ab0;
+}
+:root[data-accent='ambar'] {
+  --color-rose: #cf9233;
+  --color-rose-2: #e5be6b;
+}
+:root[data-accent='salvia'] {
+  --color-rose: #5f9070;
+  --color-rose-2: #93bd9f;
+}
+
+/* Relleno con degradado del acento, para hero, FAB y botones principales. */
+.bg-accent-grad {
+  background-image: linear-gradient(135deg, var(--color-rose), var(--color-rose-2));
 }
 
 html {

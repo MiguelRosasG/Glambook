@@ -25,7 +25,7 @@ export function BottomNav() {
       className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center lg:hidden"
       style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 0.5rem)' }}
     >
-      <div className="pointer-events-auto mx-4 flex w-full max-w-[420px] items-center justify-around gap-1 rounded-full border border-border-2/60 bg-bg-2/75 px-2 py-1.5 shadow-glam-lg backdrop-blur-xl">
+      <div className="pointer-events-auto mx-4 flex w-full max-w-[440px] items-center justify-around gap-1 rounded-[22px] border border-border-2/60 bg-bg-2/75 px-2 py-1.5 shadow-glam-lg backdrop-blur-xl">
         {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
           <NavLink key={to} to={to} end={to === '/'} className="flex flex-1 flex-col items-center gap-0.5 py-1">
             {({ isActive }) => (
@@ -33,8 +33,8 @@ export function BottomNav() {
                 {/* Píldora activa: al estar seleccionada, fondo tintado del acento. */}
                 <span
                   className={[
-                    'relative flex h-8 items-center justify-center rounded-full px-3 transition-colors',
-                    isActive ? 'bg-rose text-white' : 'text-text-3',
+                    'relative flex h-8 items-center justify-center rounded-[13px] px-3 transition-colors',
+                    isActive ? 'bg-rose-dim text-rose' : 'text-text-3',
                   ].join(' ')}
                 >
                   <Icon size={21} />

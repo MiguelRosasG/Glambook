@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { IconFileSpreadsheet } from '@tabler/icons-react';
-import { Button, SelectMenu } from '@/components/ui';
+import { SelectMenu } from '@/components/ui';
 import { useAppointmentsStore } from '@/store/useAppointmentsStore';
 import { useClientsStore } from '@/store/useClientsStore';
 import { useServicesStore } from '@/store/useServicesStore';
@@ -43,12 +43,12 @@ export function RevenueExportCard() {
   }
 
   return (
-    <div className="rounded-glam-lg border border-border bg-bg-2 p-4 shadow-glam">
+    <div className="rounded-glam-lg border border-green/25 bg-gradient-to-br from-green-dim to-green-dim/40 p-4 shadow-glam">
       <div className="mb-1 flex items-center gap-2">
         <IconFileSpreadsheet size={17} className="text-green" />
-        <h3 className="text-[13px] font-bold text-text">Para tu gestoría</h3>
+        <h3 className="text-[13px] font-bold text-green">Para tu gestoría</h3>
       </div>
-      <p className="mb-3 text-[12px] text-text-3">
+      <p className="mb-3 text-[12px] text-text-2">
         Descarga los ingresos de un trimestre en CSV (fecha, clienta, servicio e importe, con el
         total), listo para enviar a tu gestor.
       </p>
@@ -59,9 +59,14 @@ export function RevenueExportCard() {
           onChange={setQuarterKey}
           options={quarters.map((q) => ({ value: q.key, label: q.label }))}
         />
-        <Button variant="primary" onClick={handleExport} disabled={busy} className="shrink-0">
+        <button
+          onClick={handleExport}
+          disabled={busy}
+          className="shrink-0 rounded-glam px-5 py-2.5 text-[14px] font-bold text-white shadow-glam transition active:brightness-95 disabled:opacity-50"
+          style={{ backgroundImage: 'linear-gradient(135deg, #4e9478, #6cb595)' }}
+        >
           {busy ? '…' : 'Descargar'}
-        </Button>
+        </button>
       </div>
     </div>
   );

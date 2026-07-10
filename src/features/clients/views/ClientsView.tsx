@@ -49,7 +49,7 @@ export default function ClientsView() {
           actions={
             <button
               onClick={() => setFormOpen(true)}
-              className="flex items-center gap-1.5 rounded-glam bg-rose px-3.5 py-2 text-[13px] font-bold text-white transition-opacity hover:opacity-90"
+              className="flex items-center gap-1.5 rounded-glam bg-accent-grad px-3.5 py-2 text-[13px] font-bold text-white transition-opacity hover:opacity-90"
             >
               <IconPlus size={15} /> Nuevo cliente
             </button>
@@ -80,7 +80,7 @@ export default function ClientsView() {
         />
         <button
           onClick={() => setFormOpen(true)}
-          className="flex shrink-0 items-center gap-1.5 rounded-glam bg-rose px-3.5 py-2 text-[13px] font-bold text-white"
+          className="flex shrink-0 items-center gap-1.5 rounded-glam bg-accent-grad px-3.5 py-2 text-[13px] font-bold text-white"
         >
           <IconPlus size={15} /> Nuevo cliente
         </button>

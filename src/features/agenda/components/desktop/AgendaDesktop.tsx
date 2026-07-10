@@ -153,7 +153,7 @@ export function AgendaDesktop({
           )}
           <button
             onClick={onAdd}
-            className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-glam bg-rose px-3 py-1.5 text-[12px] font-bold text-white"
+            className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-glam bg-accent-grad px-3 py-1.5 text-[12px] font-bold text-white"
           >
             <IconPlus size={14} className="shrink-0" /> Añadir
           </button>

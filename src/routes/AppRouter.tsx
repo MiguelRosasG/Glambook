@@ -13,6 +13,7 @@ const AgendaView = lazy(() => import('@/features/agenda/views/AgendaView'));
 const ClientsView = lazy(() => import('@/features/clients/views/ClientsView'));
 const ClientDetailView = lazy(() => import('@/features/clients/views/ClientDetailView'));
 const StatsView = lazy(() => import('@/features/stats/views/StatsView'));
+const BusinessView = lazy(() => import('@/features/business/views/BusinessView'));
 const SettingsView = lazy(() => import('@/features/settings/views/SettingsView'));
 
 function RouteFallback() {
@@ -78,6 +79,14 @@ export function AppRouter() {
           }
         />
         <Route path="/clientes/:id" element={<ClientDetailRoute />} />
+        <Route
+          path="/negocio"
+          element={
+            <AppShell desktopWidth="md">
+              <BusinessView />
+            </AppShell>
+          }
+        />
         <Route
           path="/estadisticas"
           element={

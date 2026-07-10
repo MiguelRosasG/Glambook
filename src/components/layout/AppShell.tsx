@@ -60,6 +60,10 @@ export function AppShell({ title, headerActions, children, showFab, desktopWidth
             key={location.key}
             className={[
               'anim-page mx-auto w-full max-w-[560px] overflow-x-hidden',
+              // Espacio inferior en móvil para que el nav flotante (que ahora
+              // va por encima del contenido, fixed) no tape el final. En
+              // escritorio el nav no existe, así que se anula.
+              'pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] lg:pb-0',
               DESKTOP_WIDTH_CLASS[desktopWidth],
             ].join(' ')}
           >

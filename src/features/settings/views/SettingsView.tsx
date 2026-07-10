@@ -1,12 +1,10 @@
 import { useState, useRef } from 'react';
 import {
-  IconPlus,
   IconBuildingStore,
   IconClock,
   IconPalette,
   IconBrandWhatsapp,
   IconDownload,
-  IconBriefcase,
   IconDeviceFloppy,
   IconUpload,
   IconMessage2,
@@ -17,8 +15,9 @@ import {
   IconTrash,
   IconShieldLock,
   IconFileText,
-  IconUsers,
+  IconChevronRight,
 } from '@tabler/icons-react';
+import { AppLogo } from '@/components/ui/AppLogo';
 import { Capacitor } from '@capacitor/core';
 import { requestNotificationPermission } from '@/services/notificationsService';
 import { startCheckout, openBillingPortal } from '@/services/billingService';
@@ -26,26 +25,19 @@ import { useBillingStore, selectTrialDaysLeft } from '@/store/useBillingStore';
 import { featureFlags } from '@/config/featureFlags';
 import { LEGAL_URLS, legalLinksReady } from '@/config/legal';
 import { openExternalUrl } from '@/utils/openUrl';
-import { useServiceManagement } from '../hooks/useServiceManagement';
-import { useEmployeeManagement } from '../hooks/useEmployeeManagement';
 import {
   SettingsSection,
   SettingsGroup,
   SettingsRow,
   BusinessInfoDrawer,
   WorkingHoursDrawer,
-  ServiceListItem,
-  ServiceFormDrawer,
-  EmployeeListItem,
-  EmployeeFormDrawer,
   ThemeSelector,
   MessageTemplatesDrawer,
-  BookingSection,
 } from '../components';
 import { exportClientsToCsv } from '../services/clientsExport';
 import { exportBackup, readBackupFile, getLastBackupAt } from '../services/backupService';
 import { replaceFullDB } from '@/services/syncService';
-import { EmptyState, confirmAction } from '@/components/ui';
+import { confirmAction } from '@/components/ui';
 import { useConfigStore } from '@/store/useConfigStore';
 import { useUIStore } from '@/store/useUIStore';
 import { useClientsStore } from '@/store/useClientsStore';
@@ -86,8 +78,6 @@ function workingHoursSummary(wh: WorkingHours): string {
 
 /** Vista de Ajustes: negocio, apariencia, recordatorios, datos y servicios. */
 export default function SettingsView() {
-  const serviceMgmt = useServiceManagement();
-  const employeeMgmt = useEmployeeManagement();
   const config = useConfigStore((s) => s.config);
   const updateConfig = useConfigStore((s) => s.updateConfig);
   const theme = useUIStore((s) => s.theme);
@@ -298,11 +288,27 @@ export default function SettingsView() {
       {/* Al activarse, lanza un error durante el render para probar el ErrorBoundary. */}
       {featureFlags.devTools && crashTest && <CrashNow />}
 
-      <SettingsSection title="Negocio">
+      {/* Cabecera de perfil del negocio (patrón de las referencias): logo +
+          nombre + email, tarjeta destacada que abre los datos del negocio. */}
+      <div className="px-5">
+        <button
+          onClick={() => setBusinessOpen(true)}
+          className="flex w-full items-center gap-4 rounded-glam-lg border border-border bg-bg-2 p-4 text-left shadow-glam transition-colors active:bg-bg-3"
+        >
+          <AppLogo size={52} />
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-[17px] font-bold text-text">{config.businessName}</div>
+            <div className="truncate text-[13px] text-text-3">{userEmail ?? config.ownerName}</div>
+          </div>
+          <IconChevronRight size={20} className="shrink-0 text-text-3" />
+        </button>
+      </div>
+
+      <SettingsSection title="General">
         <SettingsGroup>
           <SettingsRow
             icon={<IconBuildingStore size={20} />}
-            iconColor="#5c6f8f"
+            iconColor="#e0714c"
             title="Datos del negocio"
             subtitle={config.businessName}
             onClick={() => setBusinessOpen(true)}
@@ -442,56 +448,12 @@ export default function SettingsView() {
         />
       </SettingsSection>
 
-      <SettingsSection
-        title="Servicios"
-        action={
-          <button onClick={serviceMgmt.openCreateForm} className="flex items-center gap-1 text-[12px] font-bold text-rose">
-            <IconPlus size={14} /> Añadir
-          </button>
-        }
-      >
-        {serviceMgmt.services.length === 0 ? (
-          <EmptyState icon={<IconBriefcase size={28} />} title="Sin servicios" description="Añade tu primer servicio" />
-        ) : (
-          <div className="flex flex-col gap-2">
-            {serviceMgmt.services.map((service) => (
-              <ServiceListItem key={service.id} service={service} onClick={() => serviceMgmt.openEditForm(service)} />
-            ))}
-          </div>
-        )}
-      </SettingsSection>
-
-      <SettingsSection
-        title="Equipo"
-        action={
-          <button onClick={employeeMgmt.openCreateForm} className="flex items-center gap-1 text-[12px] font-bold text-rose">
-            <IconPlus size={14} /> Añadir
-          </button>
-        }
-      >
-        {employeeMgmt.employees.length === 0 ? (
-          <EmptyState
-            icon={<IconUsers size={28} />}
-            title="Trabajas sola"
-            description="Si tienes equipo, añade a cada profesional para asignarle citas y ver su agenda"
-          />
-        ) : (
-          <div className="flex flex-col gap-2">
-            {employeeMgmt.employees.map((employee) => (
-              <EmployeeListItem key={employee.id} employee={employee} onClick={() => employeeMgmt.openEditForm(employee)} />
-            ))}
-          </div>
-        )}
-      </SettingsSection>
-
-      <BookingSection />
-
       {featureFlags.billingEnabled && (
         <SettingsSection title="Suscripción">
           <SettingsGroup>
             <SettingsRow
               icon={<IconCreditCard size={20} />}
-              iconColor="#5c6f8f"
+              iconColor="#e0714c"
               title={billing.title}
               subtitle={billing.subtitle}
               trailing={
@@ -558,20 +520,6 @@ export default function SettingsView() {
       <BusinessInfoDrawer open={businessOpen} onClose={() => setBusinessOpen(false)} />
       <WorkingHoursDrawer open={hoursOpen} onClose={() => setHoursOpen(false)} />
       <MessageTemplatesDrawer open={messagesOpen} onClose={() => setMessagesOpen(false)} />
-      <ServiceFormDrawer
-        open={serviceMgmt.formOpen}
-        editingService={serviceMgmt.editingService}
-        onClose={serviceMgmt.closeForm}
-        onSave={serviceMgmt.save}
-        onDelete={serviceMgmt.deleteService}
-      />
-      <EmployeeFormDrawer
-        open={employeeMgmt.formOpen}
-        editingEmployee={employeeMgmt.editingEmployee}
-        onClose={employeeMgmt.closeForm}
-        onSave={employeeMgmt.save}
-        onDelete={employeeMgmt.deleteEmployee}
-      />
     </div>
   );
 }

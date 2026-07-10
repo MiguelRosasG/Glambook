@@ -27,7 +27,7 @@ export function NextAppointmentBanner({ onSelect }: NextAppointmentBannerProps) 
     <div className="px-5">
       <button
         onClick={() => onSelect(nextAppointment)}
-        className="relative w-full overflow-hidden rounded-glam-xl bg-gradient-to-br from-rose to-[#3d4d68] p-5 text-left text-white shadow-glam transition-transform active:scale-[0.99]"
+        className="relative w-full overflow-hidden rounded-glam-xl bg-gradient-to-br from-[#ef8a5d] via-rose to-[#c0552f] p-5 text-left text-white shadow-glam transition-transform active:scale-[0.99]"
       >
         {/* Círculos decorativos translúcidos (estética de la PWA original) */}
         <span className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full bg-white/10" />

@@ -58,7 +58,7 @@ export function BookingSection() {
       <SettingsGroup>
         <SettingsRow
           icon={<IconWorld size={19} />}
-          iconColor="#5c6f8f"
+          iconColor="#e0714c"
           title="Reservas por enlace"
           subtitle="Tus clientas piden cita solas; tú confirmas cada una"
           onClick={handleToggle}

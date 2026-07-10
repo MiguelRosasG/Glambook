@@ -45,9 +45,12 @@
   --color-text-2: #545b66;
   --color-text-3: #929aa5;
 
-  --color-rose: #5c6f8f;
-  --color-rose-dim: #eef0f4;
-  --color-rose-mid: #c3ccdb;
+  /* Acento cálido (coral): base neutra gris + acento cálido, el punto elegido
+     (moderno y con calorcito, pero sigue siendo unisex). El token conserva el
+     nombre "rose" para no renombrar ~100 usos. */
+  --color-rose: #e0714c;
+  --color-rose-dim: #fdf1eb;
+  --color-rose-mid: #f4c9b6;
 
   --color-gold: #b8975a;
   --color-gold-dim: #fdf6ec;
@@ -67,9 +70,10 @@
   --color-purple: #7c6bb0;
   --color-purple-dim: #f3f0fb;
 
-  --radius-glam: 12px;
-  --radius-glam-lg: 18px;
-  --radius-glam-xl: 24px;
+  /* Esquinas más redondeadas para el look moderno/aireado de las referencias. */
+  --radius-glam: 14px;
+  --radius-glam-lg: 20px;
+  --radius-glam-xl: 28px;
 
   /* Sombras más crujientes/definidas (menos difuminado, doble capa) para el
      look limpio y "marcado" tipo Fresha/Booksy. */
@@ -100,10 +104,10 @@
   --color-text-2: #969da8;
   --color-text-3: #596170;
 
-  /* Acento pizarra igual que en claro (funciona sobre fondo oscuro con texto
+  /* Acento coral igual que en claro (funciona sobre fondo oscuro con texto
      blanco en botones). Solo cambian los tintes de fondo tenues. */
-  --color-rose-dim: #1c2531;
-  --color-rose-mid: #33465e;
+  --color-rose-dim: #2c1810;
+  --color-rose-mid: #4d2c1d;
   --color-gold-dim: #241b0c;
   --color-green-dim: #0d1f18;
   --color-blue-dim: #111c2e;

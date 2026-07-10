@@ -15,7 +15,7 @@ export function Fab({ onClick, label = 'Nueva cita' }: FabProps) {
     <button
       onClick={onClick}
       aria-label={label}
-      className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] right-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-rose text-white shadow-glam-fab transition-transform active:scale-95 lg:hidden"
+      className="fixed bottom-[calc(6.25rem+env(safe-area-inset-bottom,0px))] right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-rose text-white shadow-glam-fab transition-transform active:scale-95 lg:hidden"
     >
       <IconPlus size={26} />
     </button>

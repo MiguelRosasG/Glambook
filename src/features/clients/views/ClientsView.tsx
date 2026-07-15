@@ -5,6 +5,7 @@ import { useClientsList, type ClientSortBy } from '../hooks/useClientsList';
 import { ClientListItemRow } from '../components/ClientListItem';
 import { ClientsTable } from '../components/ClientsTable';
 import { ClientFormDrawer } from '../components/ClientFormDrawer';
+import { SegmentFilterChips } from '../components/SegmentFilterChips';
 import { EmptyState, SelectMenu } from '@/components/ui';
 import { PageHeader } from '@/components/layout';
 import { useIsDesktop } from '@/hooks';
@@ -18,7 +19,7 @@ const SORT_LABELS: Record<ClientSortBy, string> = {
 
 /** Vista de listado de clientes: búsqueda, ordenación y acceso a la ficha de cada uno. */
 export default function ClientsView() {
-  const { items, search, setSearch, sortBy, setSortBy } = useClientsList();
+  const { items, segmentCounts, search, setSearch, sortBy, setSortBy, segmentFilter, setSegmentFilter } = useClientsList();
   const [formOpen, setFormOpen] = useState(false);
   const navigate = useNavigate();
   const isDesktop = useIsDesktop();
@@ -56,6 +57,7 @@ export default function ClientsView() {
           }
         />
         {searchInput}
+        <SegmentFilterChips value={segmentFilter} counts={segmentCounts} onChange={setSegmentFilter} />
         {items.length === 0 ? (
           empty
         ) : (
@@ -85,6 +87,8 @@ export default function ClientsView() {
           <IconPlus size={15} /> Nuevo cliente
         </button>
       </div>
+
+      <SegmentFilterChips value={segmentFilter} counts={segmentCounts} onChange={setSegmentFilter} />
 
       {items.length === 0 ? (
         empty

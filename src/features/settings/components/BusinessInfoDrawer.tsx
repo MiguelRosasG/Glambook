@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
-import { Drawer, Button, Input } from '@/components/ui';
+import { Drawer, Button, Input, SelectMenu } from '@/components/ui';
 import { useConfigStore } from '@/store/useConfigStore';
 import { validateRequiredText, validatePhone, validateEmail } from '@/utils/validators';
 import { toast } from '@/store/useToastStore';
+import { SECTORS } from '../businessSectors';
+import type { BusinessType } from '@/types';
 
 interface BusinessInfoDrawerProps {
   open: boolean;
@@ -18,6 +20,7 @@ export function BusinessInfoDrawer({ open, onClose }: BusinessInfoDrawerProps) {
   const [ownerName, setOwnerName] = useState(config.ownerName);
   const [phone, setPhone] = useState(config.phone);
   const [email, setEmail] = useState(config.email);
+  const [businessType, setBusinessType] = useState<BusinessType>(config.businessType);
 
   // Reset de los campos al valor guardado cada vez que se abre el drawer.
   useEffect(() => {
@@ -26,6 +29,7 @@ export function BusinessInfoDrawer({ open, onClose }: BusinessInfoDrawerProps) {
     setOwnerName(config.ownerName);
     setPhone(config.phone);
     setEmail(config.email);
+    setBusinessType(config.businessType);
   }, [open, config]);
 
   function handleSave() {
@@ -45,7 +49,7 @@ export function BusinessInfoDrawer({ open, onClose }: BusinessInfoDrawerProps) {
       return;
     }
 
-    updateConfig({ businessName, ownerName, phone, email });
+    updateConfig({ businessName, ownerName, phone, email, businessType });
     toast('Datos guardados', 'success');
     onClose();
   }
@@ -62,6 +66,13 @@ export function BusinessInfoDrawer({ open, onClose }: BusinessInfoDrawerProps) {
       }
     >
       <Input label="Nombre del negocio" value={businessName} onChange={(e) => setBusinessName(e.target.value)} />
+      <SelectMenu
+        label="Tipo de negocio"
+        value={businessType}
+        onChange={(v) => setBusinessType(v as BusinessType)}
+        options={SECTORS.map((s) => ({ value: s.value, label: s.label }))}
+        hint="Adapta el tono de los textos de WhatsApp por defecto."
+      />
       <Input label="Nombre de la propietaria" value={ownerName} onChange={(e) => setOwnerName(e.target.value)} />
       <Input label="Teléfono" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
       <Input label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />

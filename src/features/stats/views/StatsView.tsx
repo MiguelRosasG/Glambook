@@ -1,16 +1,39 @@
-import { useStatsData } from '../hooks/useStatsData';
-import { TopList, CancellationStats, MonthComparisonCard, OccupancyCard, RevenueChart, RevenueExportCard } from '../components';
+import { useState } from 'react';
+import { useStatsData, type StatsPeriod } from '../hooks/useStatsData';
+import {
+  TopList,
+  PeriodSelector,
+  IncomeHero,
+  StatCard,
+  RevenueChart,
+  RevenueExportCard,
+  type HeroComparison,
+} from '../components';
 import { StatsDesktop } from '../components/desktop/StatsDesktop';
 import { useIsDesktop } from '@/hooks';
 import { useConfigStore } from '@/store/useConfigStore';
 import { formatCurrency } from '@/utils/formatters';
 
-/** Vista de Estadísticas: ingresos de 6 meses, top servicios, top clientes y cancelaciones. */
+/** Convierte minutos a horas legibles: "12 h" o "12,5 h". */
+function toHours(minutes: number): string {
+  const h = minutes / 60;
+  return Number.isInteger(h) ? `${h}` : h.toFixed(1).replace('.', ',');
+}
+
+/** Vista de Ingresos: titular por periodo, KPIs, evolución, top y export de gestoría. */
 export default function StatsView() {
   const data = useStatsData();
+  const isDesktop = useIsDesktop();
+  const currency = useConfigStore((s) => s.config.currency);
+  const [period, setPeriod] = useState<StatsPeriod>('month');
+
+  if (isDesktop) return <StatsDesktop {...data} />;
+
   const {
-    months,
+    periods,
     monthComparison,
+    expectedThisMonth,
+    months,
     topServices,
     topClients,
     employeeStats,
@@ -20,24 +43,58 @@ export default function StatsView() {
     occupancyBookedMinutes,
     occupancyAvailableMinutes,
   } = data;
-  const currency = useConfigStore((s) => s.config.currency);
-  const isDesktop = useIsDesktop();
 
-  if (isDesktop) return <StatsDesktop {...data} />;
+  const agg = periods[period];
+  const comparison: HeroComparison | null =
+    period === 'month'
+      ? {
+          percentChange: monthComparison.percentChange,
+          previousLabel: monthComparison.previousLabel,
+          previousRevenue: monthComparison.previousRevenue,
+        }
+      : null;
 
   return (
     <div className="flex flex-col gap-4 px-5 pb-6 pt-4">
-      <MonthComparisonCard comparison={monthComparison} />
+      <div className="flex justify-center">
+        <PeriodSelector value={period} onChange={setPeriod} />
+      </div>
 
-      <OccupancyCard
-        pct={occupancyPct}
-        bookedMinutes={occupancyBookedMinutes}
-        availableMinutes={occupancyAvailableMinutes}
-      />
+      <IncomeHero agg={agg} currency={currency} comparison={comparison} />
+
+      <div className="grid grid-cols-2 gap-2.5">
+        <StatCard
+          label="Previsto este mes"
+          value={formatCurrency(expectedThisMonth, currency)}
+          valueClass="text-blue"
+          sub="Pendiente de cobro"
+        />
+        <StatCard
+          label="Ocupación mes"
+          value={occupancyPct !== null ? `${occupancyPct}%` : '—'}
+          valueClass="text-rose"
+          sub={
+            occupancyPct !== null
+              ? `${toHours(occupancyBookedMinutes)} h de ${toHours(occupancyAvailableMinutes)} h`
+              : 'Sin horario configurado'
+          }
+        >
+          {occupancyPct !== null && (
+            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-bg-3">
+              <div className="h-full rounded-full bg-rose" style={{ width: `${occupancyPct}%` }} />
+            </div>
+          )}
+        </StatCard>
+        <StatCard
+          label="Perdido por no-shows"
+          value={formatCurrency(agg.lostRevenue, currency)}
+          valueClass="text-red"
+          sub={`${noshowCount} no-show${noshowCount !== 1 ? 's' : ''} en total`}
+        />
+        <StatCard label="Canceladas" value={cancelledCount} valueClass="text-text-2" sub="Total histórico" />
+      </div>
 
       <RevenueChart months={months} />
-
-      <CancellationStats cancelledCount={cancelledCount} noshowCount={noshowCount} />
 
       {/* Solo negocios con equipo: ingresos del mes por profesional (comisiones). */}
       {employeeStats.length > 0 && (

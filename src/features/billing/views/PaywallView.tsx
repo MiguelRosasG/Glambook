@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { IconRefresh } from '@tabler/icons-react';
+import { IconRefresh, IconCheck } from '@tabler/icons-react';
 import { Button } from '@/components/ui';
 import { AppLogo } from '@/components/ui/AppLogo';
 import { useBillingStore } from '@/store/useBillingStore';
@@ -9,6 +9,17 @@ import { toast } from '@/store/useToastStore';
 
 /** Precio de entrada (ver docs/NEGOCIO_COSTES_PRECIOS.md). */
 const PRICE_LABEL = '9,99 EUR/mes';
+
+/** Lo que de verdad aporta Glambook (valor real, no relleno). */
+const FEATURES = [
+  'Agenda completa y recordatorios por WhatsApp de un toque',
+  'Reserva online 24/7 con tu enlace; el cliente cancela o cambia su cita solo',
+  'Oportunidades: recupera clientes y llena huecos (te escribimos el mensaje)',
+  'Tus clientes clasificados solos: VIP, en riesgo, no-shows…',
+  'Ingresos claros: ticket medio, ocupación y export para tu gestoría',
+  'Equipo ilimitado, sin coste por profesional',
+  'Funciona sin conexión y se sincroniza entre tu móvil y el ordenador',
+];
 
 /**
  * Pantalla de suscripción. Se muestra cuando el usuario está autenticado pero su
@@ -68,7 +79,21 @@ export default function PaywallView() {
           <p className="mt-2 text-[14px] leading-relaxed text-text-3">{reason}</p>
         </div>
 
-        <div className="mb-6 rounded-glam border-[1.5px] border-bg-4 bg-bg-2 p-5 text-center">
+        <div className="mb-5 rounded-glam-lg border border-border bg-bg-2 p-5">
+          <p className="mb-3 text-[12px] font-bold uppercase tracking-wide text-text-2">Todo lo que tienes</p>
+          <ul className="flex flex-col gap-2.5">
+            {FEATURES.map((f) => (
+              <li key={f} className="flex items-start gap-2.5">
+                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-green-dim text-green">
+                  <IconCheck size={12} stroke={3} />
+                </span>
+                <span className="text-[13px] leading-snug text-text-2">{f}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="mb-6 rounded-glam-lg border border-border bg-gradient-to-br from-rose-dim to-rose-dim/40 p-5 text-center">
           <p className="text-[12px] font-bold uppercase tracking-wide text-text-2">Plan</p>
           <p className="mt-1 text-[26px] font-extrabold text-text">{PRICE_LABEL}</p>
           <p className="mt-1 text-[12px] text-text-3">Sin comisiones por cita. Cancela cuando quieras.</p>

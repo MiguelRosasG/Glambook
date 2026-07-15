@@ -15,6 +15,7 @@ function rowToEmployee(row: EmployeeRow): Employee {
     name: row.name,
     color: row.color || '#c9687a',
     active: row.active !== false,
+    workingHours: row.working_hours ?? null,
     createdAt: row.created_at || Date.now(),
   };
 }
@@ -25,6 +26,7 @@ function employeeToRow(employee: Employee): EmployeeRow {
     name: employee.name,
     color: employee.color || '#c9687a',
     active: employee.active !== false,
+    working_hours: employee.workingHours ?? null,
     created_at: employee.createdAt,
   };
 }

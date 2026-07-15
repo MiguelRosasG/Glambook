@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Employee } from '@/types';
+import type { Employee, WorkingHours } from '@/types';
 import { useEmployeesStore } from '@/store/useEmployeesStore';
 import { useAppointmentsStore } from '@/store/useAppointmentsStore';
 import { validateRequiredText } from '@/utils/validators';
@@ -39,7 +39,7 @@ export function useEmployeeManagement() {
     setEditingEmployee(null);
   }
 
-  function save(input: { name: string; color: string; active: boolean }): boolean {
+  function save(input: { name: string; color: string; active: boolean; workingHours: WorkingHours | null }): boolean {
     const nameCheck = validateRequiredText(input.name, 'El nombre');
     if (!nameCheck.valid) {
       toast(nameCheck.error, 'error');

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { IconCircleCheck, IconClock, IconCalendarOff } from '@tabler/icons-react';
+import { IconCircleCheck, IconClock, IconCalendarOff, IconLink } from '@tabler/icons-react';
 import { AppLogo, Button, Input } from '@/components/ui';
 import {
   fetchBookingInfo,
@@ -34,9 +34,12 @@ export default function BookingView() {
   const [time, setTime] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [note, setNote] = useState('');
   const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
+  const [manageToken, setManageToken] = useState('');
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     fetchBookingInfo(slug)
@@ -71,7 +74,17 @@ export default function BookingView() {
     if (phone.trim().replace(/\D/g, '').length < 6) return setSubmitError('Escribe un teléfono válido');
     setSubmitting(true);
     try {
-      await createBooking({ slug, serviceId, employeeId, date, time, clientName: name, clientPhone: phone });
+      const res = await createBooking({
+        slug,
+        serviceId,
+        employeeId,
+        date,
+        time,
+        clientName: name,
+        clientPhone: phone,
+        note: info?.showNotes ? note : undefined,
+      });
+      setManageToken(res.manageToken);
       setDone(true);
     } catch (e) {
       setSubmitError((e as Error).message);
@@ -115,6 +128,26 @@ export default function BookingView() {
               {weekdayName(date)} {dayNum(date)} de {monthYearLabel(date).split(' ')[0]} · {time}
             </div>
           </div>
+          {manageToken && (
+            <div className="mt-2 w-full max-w-[340px]">
+              <p className="mb-1.5 text-[12px] text-text-3">Guarda este enlace para cancelar o cambiar tu cita:</p>
+              <button
+                onClick={() => {
+                  navigator.clipboard
+                    .writeText(`${window.location.origin}/cita/${manageToken}`)
+                    .then(() => setCopied(true))
+                    .catch(() => {});
+                }}
+                className="flex w-full items-center gap-2 rounded-glam border border-border bg-bg-3 px-3 py-2.5 text-left"
+              >
+                <IconLink size={16} className="shrink-0 text-text-3" />
+                <span className="min-w-0 flex-1 truncate text-[12px] text-text-2">
+                  {window.location.origin}/cita/{manageToken}
+                </span>
+                <span className="shrink-0 text-[12px] font-bold text-rose">{copied ? '¡Copiado!' : 'Copiar'}</span>
+              </button>
+            </div>
+          )}
         </div>
       </Shell>
     );
@@ -229,6 +262,19 @@ export default function BookingView() {
             onChange={(e) => setPhone(e.target.value)}
             placeholder="612 345 678"
           />
+          {info.showNotes && (
+            <label className="mb-3 block">
+              <span className="mb-1 block text-[13px] font-semibold text-text-2">Notas (opcional)</span>
+              <textarea
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                rows={2}
+                maxLength={140}
+                placeholder="Algo que el negocio deba saber"
+                className="w-full resize-none rounded-glam border-[1.5px] border-border-2 bg-bg-2 px-3 py-2 text-[14px] text-text placeholder:text-text-3 focus:border-rose focus:outline-none"
+              />
+            </label>
+          )}
           {submitError && <p className="mb-2 text-[12px] text-red">{submitError}</p>}
           <Button variant="primary" block onClick={handleSubmit} disabled={submitting}>
             {submitting ? 'Enviando…' : `Pedir cita · ${weekdayName(date)} ${dayNum(date)}, ${time}`}

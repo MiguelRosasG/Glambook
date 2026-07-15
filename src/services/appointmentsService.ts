@@ -33,6 +33,7 @@ function rowToAppointment(row: AppointmentRow): Appointment {
     tags: row.tags || [],
     history: row.history || [],
     reminderSent: row.reminder_sent || false,
+    manageToken: row.manage_token ?? null,
     createdAt: row.created_at || Date.now(),
   };
 }
@@ -52,6 +53,7 @@ function appointmentToRow(a: Appointment): AppointmentRow {
     tags: a.tags || [],
     history: a.history || [],
     reminder_sent: a.reminderSent || false,
+    manage_token: a.manageToken ?? null,
     created_at: a.createdAt,
   };
 }

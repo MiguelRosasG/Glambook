@@ -7,6 +7,8 @@ import { useServicesStore } from '@/store/useServicesStore';
 import { Avatar, confirmAction } from '@/components/ui';
 import { toast } from '@/store/useToastStore';
 import { dateLabel } from '@/utils/dateUtils';
+import { buildWhatsAppUrl, buildBookingConfirmedMessage } from '@/utils/whatsapp';
+import { publicBase, buildPublicUrl } from '@/utils/publicUrl';
 import type { Appointment } from '@/types';
 
 /**
@@ -27,7 +29,26 @@ export function BookingRequestsCard() {
 
   function confirm(a: Appointment) {
     updateAppointment({ id: a.id, status: 'confirmed' });
-    toast('Cita confirmada ✓', 'success');
+
+    // Avisar a la clienta por WhatsApp (1 clic, la dueña envía). El enlace de
+    // gestión solo se incluye si hay dominio público configurado (si no, sería
+    // un enlace roto desde la app nativa) y la cita trae token.
+    const client = getClient(a.clientId);
+    const service = getService(a.serviceId);
+    if (client?.phone) {
+      const manageUrl = publicBase() && a.manageToken ? buildPublicUrl(`/cita/${a.manageToken}`) : undefined;
+      const msg = buildBookingConfirmedMessage({
+        clientName: client.name,
+        serviceName: service?.name ?? 'tu cita',
+        date: a.date,
+        time: a.time,
+        manageUrl,
+      });
+      window.open(buildWhatsAppUrl(client.phone, msg), '_blank');
+      toast('Cita confirmada · avisa por WhatsApp ✓', 'success');
+    } else {
+      toast('Cita confirmada ✓', 'success');
+    }
   }
 
   function reject(a: Appointment) {

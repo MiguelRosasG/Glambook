@@ -14,7 +14,7 @@
 
 import { createClient } from 'npm:@supabase/supabase-js';
 import { cors, json } from '../_shared/cors.ts';
-import { fetchOccupation, findBusinessBySlug, firstFreeAgenda, timeToMinutes } from '../_shared/booking.ts';
+import { buildAgendas, fetchOccupation, findBusinessBySlug, firstFreeAgenda, timeToMinutes } from '../_shared/booking.ts';
 
 /** Solo dígitos, para casar teléfonos escritos con espacios/guiones/prefijo. */
 function normalizePhone(phone: string): string {
@@ -31,11 +31,12 @@ Deno.serve(async (req) => {
   try {
     const admin = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '');
     const body = await req.json().catch(() => ({}));
-    const { slug, serviceId, employeeId, date, time, clientName, clientPhone } = body as Record<string, unknown>;
+    const { slug, serviceId, employeeId, date, time, clientName, clientPhone, note } = body as Record<string, unknown>;
 
     // --- Validación de formatos (además de los CHECKs de la BBDD) ---
     const name = typeof clientName === 'string' ? clientName.trim().slice(0, 80) : '';
     const phone = typeof clientPhone === 'string' ? clientPhone.trim().slice(0, 20) : '';
+    const clientNote = typeof note === 'string' ? note.trim().replace(/\s+/g, ' ').slice(0, 140) : '';
     const phoneDigits = normalizePhone(phone);
     if (name.length < 2) return json({ error: 'Escribe tu nombre' }, 400);
     if (phoneDigits.length < 6) return json({ error: 'Ese teléfono no parece válido' }, 400);
@@ -63,10 +64,16 @@ Deno.serve(async (req) => {
     // --- Revalidar el hueco (misma regla que availability) ---
     const { data: employees } = await admin
       .from('employees')
-      .select('id')
+      .select('id, working_hours')
       .eq('user_id', business.userId)
       .eq('active', true);
     const teamIds = (employees ?? []).map((e: { id: string }) => e.id);
+    const employeeHours: Record<string, unknown> = {};
+    for (const e of employees ?? []) {
+      if ((e as { working_hours?: unknown }).working_hours) {
+        employeeHours[(e as { id: string }).id] = (e as { working_hours: unknown }).working_hours;
+      }
+    }
     let agendaIds: (string | null)[];
     if (typeof employeeId === 'string' && employeeId) {
       if (!teamIds.includes(employeeId)) return json({ error: 'Profesional no disponible' }, 404);
@@ -78,7 +85,8 @@ Deno.serve(async (req) => {
     const startMin = timeToMinutes(time);
     const endMin = startMin + service.duration;
     const occupation = (await fetchOccupation(admin, business.userId, [date]))[date];
-    const chosenAgenda = firstFreeAgenda(occupation, agendaIds, startMin, endMin);
+    const agendas = buildAgendas(business.data, agendaIds, date, employeeHours);
+    const chosenAgenda = firstFreeAgenda(occupation, agendas, startMin, endMin);
     if (chosenAgenda === undefined) return json({ error: 'Ese hueco acaba de ocuparse. Elige otro, porfa' }, 409);
 
     // --- Clienta: casar por teléfono o crear ficha nueva ---
@@ -97,7 +105,7 @@ Deno.serve(async (req) => {
         .eq('user_id', business.userId)
         .eq('client_id', clientId)
         .eq('status', 'pending')
-        .eq('notes', 'Reserva online')
+        .like('notes', 'Reserva online%')
         .gte('date', todayUtc);
       if ((count ?? 0) >= 3) {
         return json({ error: 'Ya tienes varias solicitudes pendientes. El negocio te confirmará pronto 💕' }, 429);
@@ -126,6 +134,8 @@ Deno.serve(async (req) => {
       }
     }
 
+    // Token del enlace de auto-gestión (el cliente podrá cancelar/reagendar).
+    const manageToken = crypto.randomUUID();
     const { error: apptErr } = await admin.from('appointments').insert({
       id: crypto.randomUUID(),
       user_id: business.userId,
@@ -137,10 +147,11 @@ Deno.serve(async (req) => {
       status: 'pending',
       price: service.price,
       duration: service.duration,
-      notes: 'Reserva online',
+      notes: clientNote ? `Reserva online · ${clientNote}` : 'Reserva online',
       tags: [],
       history: [],
       reminder_sent: false,
+      manage_token: manageToken,
       created_at: Date.now(),
     });
     if (apptErr) {
@@ -148,7 +159,7 @@ Deno.serve(async (req) => {
       return json({ error: 'No se pudo crear la reserva' }, 500);
     }
 
-    return json({ ok: true, businessName: business.data.businessName ?? '' });
+    return json({ ok: true, businessName: business.data.businessName ?? '', manageToken });
   } catch (e) {
     console.error('[booking-create]', e);
     return json({ error: 'Error inesperado' }, 500);

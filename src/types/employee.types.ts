@@ -7,12 +7,17 @@
  * equipo no ve nada de esto (la app se comporta como siempre).
  */
 
+import type { WorkingHours } from './config.types';
+
 export interface Employee {
   id: string;
   name: string;
   color: string;
   /** Inactiva = no aparece al crear citas ni en los filtros (histórico intacto). */
   active: boolean;
+  /** Horario propio de la profesional. null = hereda el horario del negocio.
+   * Gobierna qué huecos ofrece la reserva online para esta persona. */
+  workingHours: WorkingHours | null;
   createdAt: number;
 }
 
@@ -25,5 +30,6 @@ export interface EmployeeRow {
   name: string;
   color: string;
   active: boolean;
+  working_hours: WorkingHours | null;
   created_at: number;
 }

@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { IconSparkles, IconChevronRight } from '@tabler/icons-react';
 import { useDashboardData } from '../hooks/useDashboardData';
 import {
   NextAppointmentBanner,
   StatsCards,
   TodayMoneyCard,
   TodayAlerts,
-  FreeSlotsBanner,
   TodayAppointmentsList,
   BookingRequestsCard,
 } from '../components';
@@ -30,6 +31,7 @@ export default function DashboardView() {
   const { greeting, greetingEmoji } = useDashboardData();
   const setSelectedDate = useUIStore((s) => s.setSelectedDate);
   const isDesktop = useIsDesktop();
+  const navigate = useNavigate();
 
   const [selectedAppointment, setSelectedAppointment] = useState<Appointment | null>(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -88,9 +90,26 @@ export default function DashboardView() {
             <StatsCards />
           </div>
 
-          {/* Todas las alertas agrupadas en un solo bloque "Avisos" para no apilar cajas. */}
+          {/* Avisos operativos del día (mañana + por reagendar). */}
           <TodayAlerts />
-          <FreeSlotsBanner />
+
+          {/* Acceso a la pantalla completa de Oportunidades (en móvil no cabe en
+              la barra inferior; aquí es el punto de entrada). */}
+          <div className="px-5">
+            <button
+              onClick={() => navigate('/oportunidades')}
+              className="flex w-full items-center gap-3 rounded-glam-lg border border-border bg-bg-2 p-3.5 text-left shadow-glam transition-colors active:bg-bg-3"
+            >
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-glam bg-rose-dim text-rose">
+                <IconSparkles size={18} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-[14px] font-bold text-text">Oportunidades</div>
+                <div className="text-[12px] text-text-3">Recupera clientes y llena huecos</div>
+              </div>
+              <IconChevronRight size={18} className="shrink-0 text-text-3" />
+            </button>
+          </div>
 
           <div className="px-5">
             <h3 className="mb-2.5 text-[13px] font-bold uppercase tracking-wide text-text-3">Citas de hoy</h3>

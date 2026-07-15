@@ -10,6 +10,7 @@ import { ToastStack, ConfirmSheet } from '@/components/ui';
 import LoginView from '@/features/auth/views/LoginView';
 import ResetPasswordView from '@/features/auth/views/ResetPasswordView';
 import BookingView from '@/features/booking/views/BookingView';
+import BookingManageView from '@/features/booking/views/BookingManageView';
 import OnboardingWizard from '@/features/onboarding/OnboardingWizard';
 import PaywallView from '@/features/billing/views/PaywallView';
 import { WelcomeTrialModal } from '@/features/billing/components/WelcomeTrialModal';
@@ -212,19 +213,32 @@ function App() {
   // negocio. Se decide por el pathname en el arranque; una clienta nunca
   // navega de ahí al resto de la app (y viceversa se llega recargando).
   const isPublicBooking = window.location.pathname.startsWith('/reserva/');
+  // Página PÚBLICA de gestión de cita (/cita/<token>): sin login, el cliente
+  // cancela/reagenda su cita con el token de su enlace.
+  const isPublicManage = window.location.pathname.startsWith('/cita/');
 
   // Sin sesión: ocultar el splash para que se vea el login. (Con sesión lo
   // oculta AuthenticatedApp tras cargar los datos, para no parpadear vacío.)
   // La pantalla de contraseña nueva y la página pública también lo necesitan.
   useEffect(() => {
-    if (status === 'unauthenticated' || passwordRecovery || isPublicBooking) hideAppSplash();
-  }, [status, passwordRecovery, isPublicBooking]);
+    if (status === 'unauthenticated' || passwordRecovery || isPublicBooking || isPublicManage) hideAppSplash();
+  }, [status, passwordRecovery, isPublicBooking, isPublicManage]);
 
   if (isPublicBooking) {
     return (
       <ErrorBoundary>
         <BookingView />
         <ToastStack />
+      </ErrorBoundary>
+    );
+  }
+
+  if (isPublicManage) {
+    return (
+      <ErrorBoundary>
+        <BookingManageView />
+        <ToastStack />
+        <ConfirmSheet />
       </ErrorBoundary>
     );
   }

@@ -3,7 +3,6 @@ import {
   StatsCards,
   TodayMoneyCard,
   TodayAlerts,
-  FreeSlotsBanner,
   TodayAppointmentsList,
   BookingRequestsCard,
 } from '..';
@@ -33,11 +32,10 @@ export function DashboardDesktop({ greeting, greetingEmoji, onSelectAppointment 
       {/* Hero a ancho completo. */}
       <NextAppointmentBanner onSelect={onSelectAppointment} />
 
-      {/* Fila de KPIs: Previsto hoy (verde) · Citas hoy · Esta semana · Huecos. */}
-      <div className="grid grid-cols-[1.4fr_1fr_1fr_1.8fr] items-stretch gap-4 px-5">
+      {/* Fila de KPIs: Previsto hoy (verde) · Citas hoy · Esta semana. */}
+      <div className="grid grid-cols-[1.6fr_1fr_1fr] items-stretch gap-4 px-5">
         <TodayMoneyCard />
         <StatsCards />
-        <FreeSlotsBanner bare />
       </div>
 
       <div className="px-5 pt-1">

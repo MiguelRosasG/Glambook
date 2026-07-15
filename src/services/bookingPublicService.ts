@@ -10,6 +10,8 @@ export interface BookingInfo {
   currency: string;
   services: { id: string; name: string; duration: number; price: number }[];
   employees: { id: string; name: string }[];
+  /** Mostrar el campo de notas en el formulario (regla del negocio). */
+  showNotes: boolean;
 }
 
 export interface BookingDay {
@@ -26,6 +28,8 @@ export interface BookingRequest {
   time: string;
   clientName: string;
   clientPhone: string;
+  /** Nota opcional del cliente (si el negocio la tiene activada). */
+  note?: string;
 }
 
 async function invoke<T>(name: string, body: Record<string, unknown>): Promise<T> {
@@ -63,6 +67,43 @@ export function fetchBookingSlots(
   });
 }
 
-export function createBooking(request: BookingRequest): Promise<{ ok: boolean; businessName: string }> {
-  return invoke<{ ok: boolean; businessName: string }>('booking-create', { ...request });
+export function createBooking(
+  request: BookingRequest,
+): Promise<{ ok: boolean; businessName: string; manageToken: string }> {
+  return invoke<{ ok: boolean; businessName: string; manageToken: string }>('booking-create', { ...request });
+}
+
+export interface ManagedAppointment {
+  status: string;
+  serviceName: string;
+  date: string;
+  time: string;
+  businessName: string;
+  canCancel: boolean;
+  canReschedule: boolean;
+  /** Horas antes de la cita hasta las que se puede cancelar/reagendar (0 = sin límite). */
+  limitHours: number;
+}
+
+/** Datos de una cita a partir de su token de gestión (enlace del cliente). */
+export function fetchManagedAppointment(token: string): Promise<ManagedAppointment> {
+  return invoke<ManagedAppointment>('booking-manage', { token, action: 'get' });
+}
+
+export function cancelManagedAppointment(token: string): Promise<{ ok: boolean }> {
+  return invoke<{ ok: boolean }>('booking-manage', { token, action: 'cancel' });
+}
+
+export function fetchManagedRescheduleSlots(token: string): Promise<{ days: BookingDay[] }> {
+  const now = new Date();
+  return invoke<{ days: BookingDay[] }>('booking-manage', {
+    token,
+    action: 'slots',
+    from: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`,
+    nowTime: `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`,
+  });
+}
+
+export function rescheduleManagedAppointment(token: string, date: string, time: string): Promise<{ ok: boolean }> {
+  return invoke<{ ok: boolean }>('booking-manage', { token, action: 'reschedule', date, time });
 }

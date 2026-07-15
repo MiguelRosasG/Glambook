@@ -4,6 +4,8 @@ import { IconEdit, IconTrash, IconCalendarPlus, IconSun, IconMoonStars } from '@
 import { useClientsStore } from '@/store/useClientsStore';
 import { useConfigStore } from '@/store/useConfigStore';
 import { useClientDetailStats } from '../hooks/useClientDetailStats';
+import { useClientSegments } from '../hooks/useClientSegments';
+import { SEGMENT_META } from '../clientSegments';
 import { ClientFormDrawer } from '../components/ClientFormDrawer';
 import { AppointmentCard } from '@/features/appointments/components';
 import { Avatar, Button, EmptyState, confirmAction } from '@/components/ui';
@@ -22,6 +24,7 @@ export default function ClientDetailView() {
   const removeClient = useClientsStore((s) => s.removeClient);
   const currency = useConfigStore((s) => s.config.currency);
   const stats = useClientDetailStats(id ?? '');
+  const segments = useClientSegments(id ?? '');
   const [editOpen, setEditOpen] = useState(false);
   const [historyLimit, setHistoryLimit] = useState(HISTORY_INITIAL);
 
@@ -59,17 +62,28 @@ export default function ClientDetailView() {
         <div className="flex-1">
           <h2 className="font-display text-[18px] font-bold text-text">{client.name}</h2>
           <p className="text-[13px] text-text-3">{formatPhone(client.phone)}</p>
-          {client.availability !== 'any' && (
-            <span
-              className={[
-                'mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold',
-                client.availability === 'morning' ? 'bg-gold-dim text-gold' : 'bg-blue-dim text-blue',
-              ].join(' ')}
-            >
-              {client.availability === 'morning' ? <IconSun size={12} /> : <IconMoonStars size={12} />}
-              {client.availability === 'morning' ? 'Disponible mañanas' : 'Disponible tardes'}
-            </span>
-          )}
+          <div className="mt-1 flex flex-wrap items-center gap-1.5">
+            {client.availability !== 'any' && (
+              <span
+                className={[
+                  'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold',
+                  client.availability === 'morning' ? 'bg-gold-dim text-gold' : 'bg-blue-dim text-blue',
+                ].join(' ')}
+              >
+                {client.availability === 'morning' ? <IconSun size={12} /> : <IconMoonStars size={12} />}
+                {client.availability === 'morning' ? 'Disponible mañanas' : 'Disponible tardes'}
+              </span>
+            )}
+            {segments.map((seg) => (
+              <span
+                key={seg}
+                title={SEGMENT_META[seg].hint}
+                className={['inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold', SEGMENT_META[seg].chipClass].join(' ')}
+              >
+                {SEGMENT_META[seg].label}
+              </span>
+            ))}
+          </div>
         </div>
       </div>
 

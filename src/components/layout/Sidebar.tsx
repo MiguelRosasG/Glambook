@@ -1,5 +1,5 @@
 import { NavLink, useNavigate } from 'react-router-dom';
-import { IconPlus, IconSettings } from '@tabler/icons-react';
+import { IconPlus, IconSettings, IconSparkles } from '@tabler/icons-react';
 import { NAV_ITEMS } from './BottomNav';
 import { todayLongLabel } from './Header';
 import { SyncBadge } from './SyncBadge';
@@ -71,6 +71,11 @@ export function Sidebar({ fabActive }: SidebarProps) {
             )}
           </NavLink>
         ))}
+        {/* Oportunidades: entrada propia solo en escritorio (en móvil se llega
+            desde el acceso del Inicio, sin ocupar sitio en la barra inferior). */}
+        <NavLink to="/oportunidades" className={navItemClass}>
+          <IconSparkles size={20} /> <span className="flex-1">Oportunidades</span>
+        </NavLink>
       </nav>
 
       <div className="flex items-center gap-2 border-t border-border px-4 py-3">

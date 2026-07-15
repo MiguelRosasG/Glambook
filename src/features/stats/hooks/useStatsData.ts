@@ -47,6 +47,23 @@ export interface MonthComparison {
   percentChange: number | null;
 }
 
+/** Periodo seleccionable en la cabecera de Ingresos. */
+export type StatsPeriod = 'month' | 'year' | 'all';
+
+/** Agregado de ingresos de un periodo (mes / año / histórico). */
+export interface PeriodAgg {
+  key: StatsPeriod;
+  label: string;
+  /** Ingresos de citas completadas del periodo. */
+  revenue: number;
+  /** Nº de citas completadas del periodo. */
+  count: number;
+  /** Ingreso medio por cita completada (0 si no hay ninguna). */
+  avgTicket: number;
+  /** Dinero perdido por no-shows del periodo (citas marcadas como noshow). */
+  lostRevenue: number;
+}
+
 const MONTH_NAMES_ES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 
 /**
@@ -158,6 +175,37 @@ export function useStatsData() {
     const cancelledCount = appointments.filter((a) => a.status === 'cancelled').length;
     const noshowCount = appointments.filter((a) => a.status === 'noshow').length;
 
+    // Agregados por periodo (mes / año / histórico) para el selector de la
+    // cabecera: ingresos, nº de citas, ticket medio y dinero perdido por no-shows.
+    const yearPrefix = String(now.getFullYear());
+    const monthPrefix = dateToStr(now).slice(0, 7);
+    function aggregate(key: StatsPeriod, label: string, inPeriod: (date: string) => boolean): PeriodAgg {
+      let revenue = 0;
+      let count = 0;
+      let lostRevenue = 0;
+      for (const a of appointments) {
+        if (!a.date || !inPeriod(a.date)) continue;
+        if (a.status === 'completed') {
+          revenue += a.price || 0;
+          count += 1;
+        } else if (a.status === 'noshow') {
+          lostRevenue += a.price || 0;
+        }
+      }
+      return { key, label, revenue, count, avgTicket: count ? revenue / count : 0, lostRevenue };
+    }
+    const periods: Record<StatsPeriod, PeriodAgg> = {
+      month: aggregate('month', 'Este mes', (d) => d.startsWith(monthPrefix)),
+      year: aggregate('year', 'Este año', (d) => d.startsWith(yearPrefix)),
+      all: aggregate('all', 'Histórico', () => true),
+    };
+
+    // Previsto: dinero de las citas de este mes que aún no se han cobrado
+    // (confirmadas o pendientes, no completadas). Lo que "va a entrar".
+    const expectedThisMonth = appointments
+      .filter((a) => a.date.startsWith(monthPrefix) && (a.status === 'confirmed' || a.status === 'pending'))
+      .reduce((sum, a) => sum + (a.price || 0), 0);
+
     // Ocupación del mes en curso: minutos reservados / minutos abiertos según el
     // horario laboral. Minutos abiertos = suma de la jornada de cada día del mes.
     const occMonthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
@@ -178,6 +226,8 @@ export function useStatsData() {
     return {
       months,
       monthComparison,
+      periods,
+      expectedThisMonth,
       topServices,
       topClients,
       employeeStats,

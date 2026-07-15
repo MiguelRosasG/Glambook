@@ -32,12 +32,17 @@ export function blockAppliesOn(block: { date: string; recurrence: number[] | nul
 
 const JS_DAY_TO_KEY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-/** Horario laboral del día (minutos) según la config del negocio, o null si cierra. */
-export function workingRangeFor(configData: any, dateStr: string): { start: number; end: number } | null {
+/** Rango laboral (minutos) de un objeto workingHours para una fecha, o null si cierra. */
+export function workingRangeFromHours(hours: any, dateStr: string): { start: number; end: number } | null {
   const key = JS_DAY_TO_KEY[new Date(`${dateStr}T00:00:00`).getDay()];
-  const day = configData?.workingHours?.[key];
+  const day = hours?.[key];
   if (!day?.open) return null;
   return { start: timeToMinutes(day.start), end: timeToMinutes(day.end) };
+}
+
+/** Horario laboral del día (minutos) según la config del negocio, o null si cierra. */
+export function workingRangeFor(configData: any, dateStr: string): { start: number; end: number } | null {
+  return workingRangeFromHours(configData?.workingHours, dateStr);
 }
 
 /** La reserva está activa tanto si se guardó como booleano true como si por
@@ -117,42 +122,70 @@ export async function fetchOccupation(
   return byDate;
 }
 
+/** Una agenda candidata para una fecha: su id (o null = negocio sin equipo) y
+ * su rango laboral de ese día (null si esa persona no trabaja ese día). */
+export interface AgendaSlot {
+  id: string | null;
+  range: { start: number; end: number } | null;
+}
+
 /**
- * ¿Alguna de las agendas candidatas está libre para [startMin, startMin+duración)?
- * Devuelve la primera agenda libre (id o null = sin equipo), o undefined si ninguna.
- * `agendaIds`: [null] para un negocio sin equipo; ids de profesionales si hay equipo.
+ * ¿Alguna agenda candidata está libre para [startMin, endMin) Y dentro de su
+ * propio horario? Devuelve el id de la primera agenda válida (o null = sin
+ * equipo), o undefined si ninguna. Respeta el horario propio de cada profesional.
  */
 export function firstFreeAgenda(
   occupation: Occupation[],
-  agendaIds: (string | null)[],
+  agendas: AgendaSlot[],
   startMin: number,
   endMin: number,
 ): string | null | undefined {
-  return agendaIds.find(
-    (agenda) =>
-      !occupation.some(
-        (occ) => occupiesSameAgenda(occ.employeeId, agenda) && startMin < occ.end && endMin > occ.start,
-      ),
+  const found = agendas.find(
+    (ag) =>
+      ag.range &&
+      startMin >= ag.range.start &&
+      endMin <= ag.range.end &&
+      !occupation.some((occ) => occupiesSameAgenda(occ.employeeId, ag.id) && startMin < occ.end && endMin > occ.start),
   );
+  return found ? found.id : undefined;
 }
 
-/** Huecos libres (HH:MM, pasos de 15') de un día para una duración y agendas dadas. */
+/** Huecos libres (HH:MM) de un día para una duración y agendas dadas.
+ * Cada agenda lleva su propio rango (horario del negocio o de la profesional).
+ * `stepMin`: paso entre huecos (0 = usar la propia duración, huecos consecutivos). */
 export function freeSlotsFor(
-  configData: any,
   occupation: Occupation[],
-  dateStr: string,
   durationMin: number,
-  agendaIds: (string | null)[],
+  agendas: AgendaSlot[],
   notBeforeMin = 0,
+  stepMin = 15,
 ): string[] {
-  const range = workingRangeFor(configData, dateStr);
-  if (!range) return [];
+  const ranges = agendas.map((a) => a.range).filter((r): r is { start: number; end: number } => r !== null);
+  if (ranges.length === 0) return [];
+  const scanStart = Math.min(...ranges.map((r) => r.start));
+  const scanEnd = Math.max(...ranges.map((r) => r.end));
+  const step = stepMin > 0 ? stepMin : durationMin;
   const slots: string[] = [];
-  for (let t = range.start; t + durationMin <= range.end; t += 15) {
+  for (let t = scanStart; t + durationMin <= scanEnd; t += step) {
     if (t < notBeforeMin) continue;
-    if (firstFreeAgenda(occupation, agendaIds, t, t + durationMin) !== undefined) {
+    if (firstFreeAgenda(occupation, agendas, t, t + durationMin) !== undefined) {
       slots.push(minutesToTime(t));
     }
   }
   return slots;
+}
+
+/** Construye las agendas candidatas con su rango laboral para una fecha.
+ * `employeeHours`: mapa id -> workingHours propio (o ausente = hereda el negocio). */
+export function buildAgendas(
+  configData: any,
+  agendaIds: (string | null)[],
+  dateStr: string,
+  employeeHours: Record<string, any>,
+): AgendaSlot[] {
+  return agendaIds.map((id) => {
+    const own = id && employeeHours[id] ? employeeHours[id] : null;
+    const range = own ? workingRangeFromHours(own, dateStr) : workingRangeFor(configData, dateStr);
+    return { id, range };
+  });
 }

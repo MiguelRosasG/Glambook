@@ -104,6 +104,7 @@ create table public.employees (
   name       text    not null,
   color      text    not null,
   active     boolean not null default true,
+  working_hours jsonb,
   created_at bigint  not null,
   constraint emp_id_len    check (char_length(id) between 1 and 64),
   constraint emp_name_len  check (char_length(name) between 1 and 120),
@@ -128,6 +129,8 @@ create table public.appointments (
   tags          jsonb   not null default '[]'::jsonb,
   history       jsonb   not null default '[]'::jsonb,
   reminder_sent boolean not null default false,
+  -- Token del enlace de auto-gestión del cliente (reservas online). null a mano.
+  manage_token  text,
   created_at    bigint  not null,
   constraint appt_id_len      check (char_length(id) between 1 and 64),
   constraint appt_date_format check (date ~ '^\d{4}-\d{2}-\d{2}$'),
@@ -148,6 +151,8 @@ create table public.appointments (
 create index idx_appointments_client on public.appointments(client_id);
 create index idx_appointments_date   on public.appointments(date);
 create index idx_appointments_user   on public.appointments(user_id);
+-- Búsqueda por token de auto-gestión (enlace del cliente). Único e indexado.
+create unique index idx_appointments_manage_token on public.appointments(manage_token) where manage_token is not null;
 
 create table public.blocks (
   id         text   primary key,

@@ -3,6 +3,7 @@ import { Avatar } from '@/components/ui';
 import { formatPhone, formatCurrency } from '@/utils/formatters';
 import { fmtDate } from '@/utils/dateUtils';
 import { useConfigStore } from '@/store/useConfigStore';
+import { SEGMENT_META } from '../clientSegments';
 import type { ClientListItem as ClientListItemData, ClientSortBy } from '../hooks/useClientsList';
 
 interface ClientListItemProps {
@@ -14,7 +15,7 @@ interface ClientListItemProps {
 /** Fila de la lista de clientes: avatar, teléfono, disponibilidad, cumpleaños y métrica según ordenación. */
 export function ClientListItemRow({ item, sortBy, onClick }: ClientListItemProps) {
   const currency = useConfigStore((s) => s.config.currency);
-  const { client, appointmentCount, totalSpent, lastVisitDate, birthdayLabel } = item;
+  const { client, appointmentCount, totalSpent, lastVisitDate, birthdayLabel, segments } = item;
 
   const rightTop = sortBy === 'spent' ? formatCurrency(totalSpent, currency) : `${appointmentCount} cita${appointmentCount !== 1 ? 's' : ''}`;
   const rightBottom = sortBy === 'spent' ? `${appointmentCount} cita${appointmentCount !== 1 ? 's' : ''}` : lastVisitDate ? fmtDate(lastVisitDate) : '';
@@ -40,6 +41,14 @@ export function ClientListItemRow({ item, sortBy, onClick }: ClientListItemProps
               {client.availability === 'morning' ? 'Mañanas' : 'Tardes'}
             </span>
           )}
+          {segments.map((seg) => (
+            <span
+              key={seg}
+              className={['inline-flex items-center rounded-full px-1.5 py-0.5 text-[11px] font-bold', SEGMENT_META[seg].chipClass].join(' ')}
+            >
+              {SEGMENT_META[seg].label}
+            </span>
+          ))}
         </div>
         {birthdayLabel && <div className="mt-0.5 text-[11px] font-semibold text-rose">🎂 Cumpleaños {birthdayLabel}</div>}
       </div>

@@ -3,6 +3,7 @@ import { Avatar } from '@/components/ui';
 import { formatPhone, formatCurrency } from '@/utils/formatters';
 import { fmtDate } from '@/utils/dateUtils';
 import { useConfigStore } from '@/store/useConfigStore';
+import { SEGMENT_META } from '../clientSegments';
 import type { ClientListItem, ClientSortBy } from '../hooks/useClientsList';
 
 interface ClientsTableProps {
@@ -58,7 +59,7 @@ export function ClientsTable({ items, sortBy, onSort, onOpen }: ClientsTableProp
           </tr>
         </thead>
         <tbody>
-          {items.map(({ client, appointmentCount, totalSpent, lastVisitDate, birthdayLabel }) => (
+          {items.map(({ client, appointmentCount, totalSpent, lastVisitDate, birthdayLabel, segments }) => (
             <tr
               key={client.id}
               onClick={() => onOpen(client.id)}
@@ -84,6 +85,18 @@ export function ClientsTable({ items, sortBy, onSort, onOpen }: ClientsTableProp
                     </div>
                     {birthdayLabel && (
                       <div className="text-[11px] font-semibold text-rose">🎂 Cumpleaños {birthdayLabel}</div>
+                    )}
+                    {segments.length > 0 && (
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {segments.map((seg) => (
+                          <span
+                            key={seg}
+                            className={['inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-bold', SEGMENT_META[seg].chipClass].join(' ')}
+                          >
+                            {SEGMENT_META[seg].label}
+                          </span>
+                        ))}
+                      </div>
                     )}
                   </div>
                 </div>

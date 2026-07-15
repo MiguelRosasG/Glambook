@@ -13,6 +13,7 @@ const AgendaView = lazy(() => import('@/features/agenda/views/AgendaView'));
 const ClientsView = lazy(() => import('@/features/clients/views/ClientsView'));
 const ClientDetailView = lazy(() => import('@/features/clients/views/ClientDetailView'));
 const StatsView = lazy(() => import('@/features/stats/views/StatsView'));
+const OpportunitiesView = lazy(() => import('@/features/opportunities/views/OpportunitiesView'));
 const BusinessView = lazy(() => import('@/features/business/views/BusinessView'));
 const SettingsView = lazy(() => import('@/features/settings/views/SettingsView'));
 
@@ -46,6 +47,20 @@ function SettingsRoute() {
   return (
     <AppShell title="Ajustes" onBack={() => navigate(-1)}>
       <SettingsView />
+    </AppShell>
+  );
+}
+
+/**
+ * Oportunidades es a la vez pestaña del menú lateral (escritorio) y pantalla a
+ * la que se entra desde el Inicio (móvil). En móvil lleva flecha de volver; el
+ * título va en la cabecera (la vista solo pinta su PageHeader en escritorio).
+ */
+function OpportunitiesRoute() {
+  const navigate = useNavigate();
+  return (
+    <AppShell title="Oportunidades" onBack={() => navigate('/')} desktopWidth="md">
+      <OpportunitiesView />
     </AppShell>
   );
 }
@@ -95,6 +110,7 @@ export function AppRouter() {
             </AppShell>
           }
         />
+        <Route path="/oportunidades" element={<OpportunitiesRoute />} />
         <Route path="/ajustes" element={<SettingsRoute />} />
       </Routes>
     </Suspense>

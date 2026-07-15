@@ -14,8 +14,12 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
   config: DEFAULT_CONFIG,
 
   setConfig: (config) => {
-    set({ config });
-    persistDB({ config });
+    // Fusiona con los defaults para que las cuentas guardadas antes de añadir un
+    // campo nuevo (p. ej. las reglas de reserva) lo hereden en vez de quedar en
+    // undefined y romper la UI.
+    const merged = { ...DEFAULT_CONFIG, ...config };
+    set({ config: merged });
+    persistDB({ config: merged });
   },
 
   updateConfig: (patch) => {

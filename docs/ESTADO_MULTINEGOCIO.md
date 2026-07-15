@@ -113,6 +113,52 @@ PENDIENTE del rediseño antes de pasarlo a `main`:
   y en las 4 paletas; revisar contraste del texto blanco sobre ámbar/salvia.
 - Merge a `main` + regenerar APK final cuando esté redondo.
 
+## Lote de funcionalidades nuevas (rama `rediseno-neutro`, 15-07-2026)
+
+Tras estudiar a la competencia (holagenda), se implementaron en la rama. Todo
+el lado app está hecho y compila (`npm run build` OK). Lo que FALTA son pasos de
+servidor (migraciones SQL y desplegar Edge Functions) que hay que correr en int
+y en prod:
+
+- **Segmentos de cliente automáticos**: VIP, Recurrente, Nuevo, En riesgo,
+  Inactivo, No-show. Derivados de las citas (no se guardan). Chips de filtro en
+  Clientes y etiquetas en lista/tabla/ficha. Umbrales en
+  `src/features/clients/clientSegments.ts`. Sin cambios de BBDD.
+- **Ingresos rediseñado**: selector de periodo (Mes/Año/Histórico), titular en
+  degradado verde, y datos nuevos (ticket medio, dinero perdido por no-shows en
+  €, previsto/pendiente de cobro). Sin cambios de BBDD.
+- **Selector de color** en Ajustes: compactado a una fila de puntos.
+- **Reglas de reserva** (Ajustes → Negocio → Reserva online): antelación mínima,
+  días vista, granularidad de huecos, campo de notas del cliente, y permisos de
+  auto-gestión (cancelar/reagendar + límite de horas). Viven en el jsonb de
+  config (SIN migración). Se aplican en las Edge Functions de reserva.
+- **Horario por empleado** (capa opcional sobre el general): cada profesional
+  puede tener su propio horario; null = hereda el del negocio. La reserva online
+  solo ofrece sus huecos dentro de su horario. La agenda interna sigue mostrando
+  el horario general (la dueña puede colocar citas a mano donde quiera).
+  Requiere **migración `010_employee_hours.sql`** (columna `working_hours jsonb`).
+- **Oportunidades** (pantalla propia `/oportunidades`): recupera clientes,
+  cumpleaños, huecos de hoy y **cubre cancelaciones** (por cada hueco liberado,
+  a quién ofrecérselo por WhatsApp). Entrada en el sidebar (escritorio) y en un
+  acceso del Inicio (móvil, sin tocar el footer). Sin cambios de BBDD.
+- **Auto-gestión de la cita por el cliente** (`/cita/<token>`): quien reserva
+  online recibe un enlace para cancelar/reagendar sin llamar. Requiere
+  **migración `011_manage_token.sql`** (columna `manage_token` + índice único) y
+  la nueva Edge Function `booking-manage`.
+
+### PASOS DE DESPLIEGUE pendientes de este lote (int y prod)
+1. Correr en Supabase (int y prod): `docs/migrations/010_employee_hours.sql` y
+   `docs/migrations/011_manage_token.sql`. (`docs/schema.sql` ya incluye ambas
+   para BBDD nuevas.)
+2. Desplegar la Edge Function nueva sin JWT:
+   `supabase functions deploy booking-manage --no-verify-jwt`.
+3. Re-desplegar las dos que cambiaron (reglas + horario por empleado + marcador
+   de nota por prefijo): `supabase functions deploy booking-availability
+   --no-verify-jwt` y `supabase functions deploy booking-create --no-verify-jwt`.
+4. QA del flujo completo: reservar online → confirma en agenda → abrir el enlace
+   `/cita/<token>` y probar cancelar y reagendar; probar una profesional con
+   horario propio; probar las reglas (antelación/días/granularidad).
+
 ### Retoques pequeños pendientes (opcionales, ofrecidos y en pausa a 09-07-2026)
 
 Ninguno es bloqueante; el dueño no ha decidido aún si los quiere:

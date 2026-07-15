@@ -14,6 +14,9 @@ export type WorkingHours = Record<DayKey, WorkingHoursDay>;
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 
+/** Sector del negocio: adapta el tono de los textos de WhatsApp por defecto. */
+export type BusinessType = 'unas' | 'peluqueria' | 'estetica' | 'barberia' | 'salud' | 'otro';
+
 /**
  * Plantillas de los mensajes de WhatsApp, editables desde Ajustes. Cada texto
  * admite variables entre llaves que se sustituyen al enviar (ver renderTemplate
@@ -55,6 +58,8 @@ export interface BusinessConfig {
   ownerName: string;
   phone: string;
   email: string;
+  /** Sector del negocio (para adaptar el tono de los mensajes por defecto). */
+  businessType: BusinessType;
   /** Si la trabajadora usa los recordatorios por WhatsApp (enlace wa.me). */
   reminderEnabled: boolean;
   currency: string;
@@ -69,6 +74,25 @@ export interface BusinessConfig {
    * y es único entre negocios (índice de la migración 008). */
   bookingEnabled: boolean;
   bookingSlug: string;
+  /** Dominio público de la web de reservas (p. ej. https://mireserva.com). Se usa
+   * para construir los enlaces (/reserva y /cita) desde la app de la dueña, cuyo
+   * "origin" nativo no es la web. Vacío = usa el origin actual (funciona en web). */
+  publicBaseUrl: string;
+  /** Reglas de la reserva online (viven en el jsonb, sin migración). */
+  /** Antelación mínima en horas para pedir una cita (0 = sin límite). */
+  bookingMinNoticeHours: number;
+  /** Hasta cuántos días vista se puede reservar. */
+  bookingMaxDaysAhead: number;
+  /** Granularidad de los huecos en minutos (0 = según la duración del servicio). */
+  bookingSlotStep: number;
+  /** Mostrar un campo de notas al cliente en el formulario de reserva. */
+  bookingShowNotes: boolean;
+  /** El cliente puede cancelar su cita desde su enlace. */
+  bookingAllowCancel: boolean;
+  /** El cliente puede reagendar su cita desde su enlace. */
+  bookingAllowReschedule: boolean;
+  /** Límite de horas antes de la cita para cancelar/reagendar (0 = sin límite). */
+  bookingCancelLimitHours: number;
 }
 
 export const DEFAULT_CONFIG: BusinessConfig = {
@@ -76,6 +100,7 @@ export const DEFAULT_CONFIG: BusinessConfig = {
   ownerName: 'Admin',
   phone: '',
   email: '',
+  businessType: 'unas',
   reminderEnabled: true,
   currency: '€',
   workingHours: {
@@ -92,6 +117,14 @@ export const DEFAULT_CONFIG: BusinessConfig = {
   notifications: DEFAULT_NOTIFICATION_PREFS,
   bookingEnabled: false,
   bookingSlug: '',
+  publicBaseUrl: '',
+  bookingMinNoticeHours: 0,
+  bookingMaxDaysAhead: 30,
+  bookingSlotStep: 15,
+  bookingShowNotes: false,
+  bookingAllowCancel: true,
+  bookingAllowReschedule: true,
+  bookingCancelLimitHours: 0,
 };
 
 /** Fila tal cual se almacena en Supabase: fila única id=1 con todo en jsonb. */

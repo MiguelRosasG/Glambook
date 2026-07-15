@@ -44,6 +44,25 @@ export function buildBirthdayMessage(opts: { clientName: string }, template?: st
   return renderTemplate(t, { cliente: opts.clientName });
 }
 
+/**
+ * Mensaje de "cita confirmada" para avisar a la clienta al aceptar su solicitud
+ * online. Incluye el enlace de auto-gestión solo si se pasa (cuando hay dominio
+ * público configurado y la cita trae token). No es una plantilla editable.
+ */
+export function buildBookingConfirmedMessage(opts: {
+  clientName: string;
+  serviceName: string;
+  date: string;
+  time: string;
+  manageUrl?: string;
+}): string {
+  const first = opts.clientName.split(' ')[0] || opts.clientName;
+  let msg = `¡Hola ${first}! 🎉 Tu cita de *${opts.serviceName}* el *${fmtDate(opts.date)}* a las *${opts.time}* está confirmada.`;
+  if (opts.manageUrl) msg += `\n\nSi necesitas cambiarla o cancelarla, aquí: ${opts.manageUrl}`;
+  msg += '\n\n¡Te esperamos! 💕';
+  return msg;
+}
+
 /** Mensaje para difundir los huecos libres del día (WhatsApp, estado, historia de Insta...). */
 export function buildFreeSlotsMessage(opts: { slots: string[] }, template?: string): string {
   const t = template?.trim() || DEFAULT_MESSAGE_TEMPLATES.freeSlots;

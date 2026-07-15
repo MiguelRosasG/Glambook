@@ -1,23 +1,20 @@
 import { useDashboardData } from '../hooks/useDashboardData';
 import { TomorrowReminders } from './TomorrowReminders';
 import { RescheduleBanner } from './RescheduleBanner';
-import { BirthdayBanner } from './BirthdayBanner';
-import { WinBackBanner } from './WinBackBanner';
 
 /**
- * Bloque "Avisos" del Inicio: agrupa todas las alertas (recordatorios de
- * mañana, citas por reagendar, cumpleaños y clientas por recuperar) en una
- * sola tarjeta con separadores, en lugar de cuatro cajas sueltas que generaban
- * un muro de scroll. Muestra el total de cosas que requieren atención y se
- * oculta por completo cuando no hay ninguna.
+ * Bloque "Avisos" del Inicio: SOLO lo operativo del día (recordatorios de mañana
+ * y citas por reagendar). Lo de crecer (recuperar clientes, cumpleaños, huecos y
+ * cubre-cancelaciones) vive en la pantalla Oportunidades, para no duplicarlo.
+ * Se oculta por completo cuando no hay nada.
  */
 export function TodayAlerts() {
-  const { tomorrowAppointments, toReschedule, birthdaysThisWeek, toRecover } = useDashboardData();
+  const { tomorrowAppointments, toReschedule } = useDashboardData();
 
   const tomorrowActive = tomorrowAppointments.filter(
     (a) => a.status === 'confirmed' || a.status === 'pending',
   ).length;
-  const total = tomorrowActive + toReschedule.length + birthdaysThisWeek.length + toRecover.length;
+  const total = tomorrowActive + toReschedule.length;
 
   if (total === 0) return null;
 
@@ -31,8 +28,6 @@ export function TodayAlerts() {
       <div className="divide-y divide-border overflow-hidden rounded-glam border border-border bg-bg-2">
         <TomorrowReminders />
         <RescheduleBanner />
-        <BirthdayBanner />
-        <WinBackBanner />
       </div>
     </div>
   );

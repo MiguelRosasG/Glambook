@@ -6,9 +6,11 @@ import type { Appointment } from '@/types';
 /** Marca que pone la Edge Function de reserva online en las citas que crea. */
 export const ONLINE_BOOKING_NOTE = 'Reserva online';
 
-/** ¿Esta cita llegó por el enlace de reserva online (vs. creada a mano)? */
+/** ¿Esta cita llegó por el enlace de reserva online (vs. creada a mano)?
+ * Prefijo (no igualdad) porque la nota puede llevar el texto del cliente detrás:
+ * "Reserva online · <nota>". */
 export function isOnlineRequest(a: Appointment): boolean {
-  return a.notes === ONLINE_BOOKING_NOTE;
+  return a.notes.startsWith(ONLINE_BOOKING_NOTE);
 }
 
 /**

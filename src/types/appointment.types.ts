@@ -46,6 +46,9 @@ export interface Appointment {
   tags: string[];
   history: AppointmentHistoryEntry[];
   reminderSent: boolean;
+  /** Token del enlace de auto-gestión del cliente (solo reservas online). null
+   * en las citas creadas a mano. La app lo conserva; no lo genera. */
+  manageToken?: string | null;
   createdAt: number;
 }
 
@@ -71,6 +74,7 @@ export interface AppointmentRow {
   tags: string[];
   history: AppointmentHistoryEntry[];
   reminder_sent: boolean;
+  manage_token?: string | null;
   created_at: number;
 }
 

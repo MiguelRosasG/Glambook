@@ -12,9 +12,16 @@
 
 import { createClient } from 'npm:@supabase/supabase-js';
 import { cors, json } from '../_shared/cors.ts';
-import { fetchOccupation, findBusinessBySlug, freeSlotsFor, timeToMinutes } from '../_shared/booking.ts';
+import { buildAgendas, fetchOccupation, findBusinessBySlug, freeSlotsFor, timeToMinutes } from '../_shared/booking.ts';
 
-const DAYS_AHEAD = 14;
+const DEFAULT_DAYS_AHEAD = 30;
+const MAX_DAYS_AHEAD = 90;
+
+function clampInt(v: unknown, min: number, max: number, fallback: number): number {
+  const n = typeof v === 'number' ? v : Number(v);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(n)));
+}
 
 function addDaysStr(dateStr: string, days: number): string {
   const d = new Date(`${dateStr}T00:00:00`);
@@ -40,15 +47,29 @@ Deno.serve(async (req) => {
         .eq('user_id', business.userId)
         .eq('active', true)
         .order('name'),
-      admin.from('employees').select('id, name').eq('user_id', business.userId).eq('active', true).order('name'),
+      admin
+        .from('employees')
+        .select('id, name, working_hours')
+        .eq('user_id', business.userId)
+        .eq('active', true)
+        .order('name'),
     ]);
+
+    // Mapa id -> horario propio de la profesional (para el cruce de disponibilidad).
+    const employeeHours: Record<string, unknown> = {};
+    for (const e of employees ?? []) {
+      if ((e as { working_hours?: unknown }).working_hours) {
+        employeeHours[(e as { id: string }).id] = (e as { working_hours: unknown }).working_hours;
+      }
+    }
 
     if (!serviceId) {
       return json({
         businessName: business.data.businessName ?? '',
         currency: business.data.currency ?? '€',
         services: services ?? [],
-        employees: employees ?? [],
+        employees: (employees ?? []).map((e: { id: string; name: string }) => ({ id: e.id, name: e.name })),
+        showNotes: business.data.bookingShowNotes === true,
       });
     }
 
@@ -66,19 +87,33 @@ Deno.serve(async (req) => {
       agendaIds = teamIds.length > 0 ? teamIds : [null];
     }
 
+    // Reglas de reserva (config del negocio, con topes de seguridad).
+    const daysAhead = clampInt(business.data?.bookingMaxDaysAhead, 1, MAX_DAYS_AHEAD, DEFAULT_DAYS_AHEAD);
+    const minNoticeMin = clampInt(business.data?.bookingMinNoticeHours, 0, 24 * 90, 0) * 60;
+    const slotStep = clampInt(business.data?.bookingSlotStep, 0, 240, 15);
+
     // Ventana de días: arranca en la fecha local de la clienta (la manda su
     // navegador); si no llega, hoy en UTC. Solo afecta a qué días se enseñan.
     const fromStr =
       typeof from === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(from) ? from : new Date().toISOString().slice(0, 10);
-    const dates = Array.from({ length: DAYS_AHEAD }, (_, i) => addDaysStr(fromStr, i));
+    const dates = Array.from({ length: daysAhead }, (_, i) => addDaysStr(fromStr, i));
     const occupation = await fetchOccupation(admin, business.userId, dates);
 
-    // El primer día se recorta a partir de la hora actual de la clienta.
+    // Momento más temprano permitido = hora actual de la clienta + antelación
+    // mínima, medido en minutos desde la medianoche del día 0. Para el día i, el
+    // hueco a la hora t está a i*1440 + t minutos de esa medianoche.
     const nowMin = typeof nowTime === 'string' && /^\d{2}:\d{2}$/.test(nowTime) ? timeToMinutes(nowTime) : 0;
+    const earliestAbs = nowMin + minNoticeMin;
 
     const days = dates.map((date, i) => ({
       date,
-      slots: freeSlotsFor(business.data, occupation[date], date, service.duration, agendaIds, i === 0 ? nowMin : 0),
+      slots: freeSlotsFor(
+        occupation[date],
+        service.duration,
+        buildAgendas(business.data, agendaIds, date, employeeHours),
+        Math.max(0, earliestAbs - i * 1440),
+        slotStep,
+      ),
     }));
 
     return json({ days });

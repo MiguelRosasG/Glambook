@@ -95,8 +95,21 @@ export function Drawer({ open, onClose, title, children, footer, behind }: Drawe
             <IconX size={18} />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
-        {footer && <div className="flex gap-2.5 border-t border-border px-5 py-4">{footer}</div>}
+        {/* Sin pie, el margen inferior seguro (home indicator/gesto) va aquí; con
+            pie, lo lleva el pie para que los botones no queden pegados al borde. */}
+        <div
+          className={[
+            'flex-1 overflow-y-auto px-5 pt-4',
+            footer ? 'pb-4' : 'pb-[calc(1rem+env(safe-area-inset-bottom,0px))] lg:pb-4',
+          ].join(' ')}
+        >
+          {children}
+        </div>
+        {footer && (
+          <div className="flex gap-2.5 border-t border-border px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] lg:pb-4">
+            {footer}
+          </div>
+        )}
       </div>
     </>
   );

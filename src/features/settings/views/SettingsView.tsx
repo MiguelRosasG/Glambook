@@ -41,7 +41,7 @@ import { exportBackup, readBackupFile, getLastBackupAt } from '../services/backu
 import { replaceFullDB } from '@/services/syncService';
 import { confirmAction } from '@/components/ui';
 import { useConfigStore } from '@/store/useConfigStore';
-import { useUIStore } from '@/store/useUIStore';
+import { useUIStore, type AccentPalette } from '@/store/useUIStore';
 import { useClientsStore } from '@/store/useClientsStore';
 import { useServicesStore } from '@/store/useServicesStore';
 import { useEmployeesStore } from '@/store/useEmployeesStore';
@@ -56,6 +56,7 @@ const DAY_SHORT: Record<DayKey, string> = {
   Mon: 'Lun', Tue: 'Mar', Wed: 'Mié', Thu: 'Jue', Fri: 'Vie', Sat: 'Sáb', Sun: 'Dom',
 };
 const THEME_LABEL: Record<ThemeMode, string> = { light: 'Claro', dark: 'Oscuro', system: 'Sistema' };
+const ACCENT_LABEL: Record<AccentPalette, string> = { terracota: 'Terracota', rosa: 'Rosa', ambar: 'Ámbar', salvia: 'Salvia' };
 
 /** Resumen corto del horario para el subtítulo de la fila: "Lun–Sáb · 09:00–19:00". */
 function workingHoursSummary(wh: WorkingHours): string {
@@ -83,6 +84,7 @@ export default function SettingsView() {
   const config = useConfigStore((s) => s.config);
   const updateConfig = useConfigStore((s) => s.updateConfig);
   const theme = useUIStore((s) => s.theme);
+  const accent = useUIStore((s) => s.accent);
   const clients = useClientsStore((s) => s.clients);
   const setClients = useClientsStore((s) => s.setClients);
   const setServices = useServicesStore((s) => s.setServices);
@@ -343,7 +345,7 @@ export default function SettingsView() {
           </div>
           <div>
             <div className="text-[14px] font-bold text-text">Color principal</div>
-            <div className="mt-0.5 text-[12px] text-text-3">Elige el color de acento de la app</div>
+            <div className="mt-0.5 text-[12px] text-text-3">{ACCENT_LABEL[accent]}</div>
           </div>
         </div>
         <AccentSelector />

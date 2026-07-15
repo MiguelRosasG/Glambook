@@ -1,51 +1,30 @@
-import type { ReactNode } from 'react';
-import { IconTrendingUp, IconTrendingDown } from '@tabler/icons-react';
-import { TopList, RevenueChart, RevenueExportCard } from '..';
+import { useState } from 'react';
+import { TopList, PeriodSelector, IncomeHero, StatCard, RevenueChart, RevenueExportCard, type HeroComparison } from '..';
 import { PageHeader } from '@/components/layout';
 import { useConfigStore } from '@/store/useConfigStore';
 import { formatCurrency } from '@/utils/formatters';
-import type { useStatsData } from '../../hooks/useStatsData';
+import type { StatsPeriod, useStatsData } from '../../hooks/useStatsData';
 
 type StatsData = ReturnType<typeof useStatsData>;
 
-function KpiTile({
-  label,
-  value,
-  valueClass = 'text-text',
-  sub,
-  badge,
-  children,
-}: {
-  label: string;
-  value: string | number;
-  valueClass?: string;
-  sub?: string;
-  badge?: ReactNode;
-  children?: ReactNode;
-}) {
-  return (
-    <div className="rounded-glam-lg border border-border bg-bg-2 p-4 shadow-glam">
-      <div className="flex items-start justify-between gap-2">
-        <div className="text-[11px] font-bold uppercase tracking-wide text-text-3">{label}</div>
-        {badge}
-      </div>
-      <div className={['mt-1.5 font-display text-[24px] font-bold leading-tight', valueClass].join(' ')}>{value}</div>
-      {sub && <div className="mt-1 truncate text-[12px] text-text-3">{sub}</div>}
-      {children}
-    </div>
-  );
+function toHours(minutes: number): string {
+  const h = minutes / 60;
+  return Number.isInteger(h) ? `${h}` : h.toFixed(1).replace('.', ',');
 }
 
 /**
- * Ingresos en escritorio: fila de KPIs alineados, gráfico a ancho completo,
- * listas top lado a lado y el export de gestoría al pie. Mismos datos y
- * componentes que el móvil; solo cambia la composición.
+ * Ingresos en escritorio: cabecera con selector de periodo, titular en degradado,
+ * fila de KPIs, gráfico a ancho completo, listas top lado a lado y el export de
+ * gestoría. Mismos datos y componentes que el móvil; solo cambia la composición.
  */
 export function StatsDesktop(data: StatsData) {
   const currency = useConfigStore((s) => s.config.currency);
+  const [period, setPeriod] = useState<StatsPeriod>('month');
   const {
     months,
     monthComparison,
+    periods,
+    expectedThisMonth,
     topServices,
     topClients,
     employeeStats,
@@ -56,12 +35,15 @@ export function StatsDesktop(data: StatsData) {
     occupancyAvailableMinutes,
   } = data;
 
-  const { currentRevenue, currentCount, previousRevenue, previousLabel, percentChange } = monthComparison;
-  const positive = percentChange !== null && percentChange >= 0;
-  const toHours = (minutes: number) => {
-    const h = minutes / 60;
-    return Number.isInteger(h) ? `${h}` : h.toFixed(1).replace('.', ',');
-  };
+  const agg = periods[period];
+  const comparison: HeroComparison | null =
+    period === 'month'
+      ? {
+          percentChange: monthComparison.percentChange,
+          previousLabel: monthComparison.previousLabel,
+          previousRevenue: monthComparison.previousRevenue,
+        }
+      : null;
 
   const topLists = [
     employeeStats.length > 0 && (
@@ -106,36 +88,29 @@ export function StatsDesktop(data: StatsData) {
 
   return (
     <div className="flex flex-col gap-4 pb-6 pt-4">
-      <PageHeader title="Ingresos" subtitle="Evolución del negocio, ocupación y export para tu gestoría" />
+      <PageHeader
+        title="Ingresos"
+        subtitle="Evolución del negocio, ocupación y export para tu gestoría"
+        actions={<PeriodSelector value={period} onChange={setPeriod} />}
+      />
 
       <div className="flex flex-col gap-4 px-5">
+        <IncomeHero agg={agg} currency={currency} comparison={comparison} />
+
         <div className="grid grid-cols-4 gap-4">
-          <KpiTile
-            label="Este mes"
-            value={formatCurrency(currentRevenue, currency)}
-            sub={`vs ${formatCurrency(previousRevenue, currency)} ${previousLabel} · ${currentCount} cita${currentCount !== 1 ? 's' : ''}`}
-            badge={
-              percentChange !== null ? (
-                <span
-                  className={[
-                    'flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-bold',
-                    positive ? 'bg-green-dim text-green' : 'bg-red-dim text-red',
-                  ].join(' ')}
-                >
-                  {positive ? <IconTrendingUp size={13} /> : <IconTrendingDown size={13} />}
-                  {positive ? '+' : ''}
-                  {Math.round(percentChange)}%
-                </span>
-              ) : undefined
-            }
+          <StatCard
+            label="Previsto este mes"
+            value={formatCurrency(expectedThisMonth, currency)}
+            valueClass="text-blue"
+            sub="Pendiente de cobro"
           />
-          <KpiTile
+          <StatCard
             label="Ocupación este mes"
             value={occupancyPct !== null ? `${occupancyPct}%` : '—'}
             valueClass="text-rose"
             sub={
               occupancyPct !== null
-                ? `${toHours(occupancyBookedMinutes)} h reservadas de ${toHours(occupancyAvailableMinutes)} h`
+                ? `${toHours(occupancyBookedMinutes)} h de ${toHours(occupancyAvailableMinutes)} h`
                 : 'Sin horario laboral configurado'
             }
           >
@@ -144,9 +119,14 @@ export function StatsDesktop(data: StatsData) {
                 <div className="h-full rounded-full bg-rose" style={{ width: `${occupancyPct}%` }} />
               </div>
             )}
-          </KpiTile>
-          <KpiTile label="Canceladas" value={cancelledCount} valueClass="text-red" sub="Total histórico" />
-          <KpiTile label="No shows" value={noshowCount} valueClass="text-text-2" sub="Total histórico" />
+          </StatCard>
+          <StatCard
+            label="Perdido por no-shows"
+            value={formatCurrency(agg.lostRevenue, currency)}
+            valueClass="text-red"
+            sub={`${noshowCount} no-show${noshowCount !== 1 ? 's' : ''} en total`}
+          />
+          <StatCard label="Canceladas" value={cancelledCount} valueClass="text-text-2" sub="Total histórico" />
         </div>
 
         <RevenueChart months={months} />
